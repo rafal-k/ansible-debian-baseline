@@ -108,7 +108,7 @@
     follow: false
   loop:
     - /etc/systemd/resolved.conf
-    - /etc/NetworkManager/conf.d/90-system-setup-dns.conf
+    - /etc/NetworkManager/conf.d/90-ansible-debian-baseline-dns.conf
     - /etc/resolv.conf
   register: original_dns_file_stats
 
@@ -160,7 +160,7 @@
     - name: Configure NetworkManager resolver backend
       template:
         src: networkmanager-dns.conf.j2
-        dest: /etc/NetworkManager/conf.d/90-system-setup-dns.conf
+        dest: /etc/NetworkManager/conf.d/90-ansible-debian-baseline-dns.conf
         owner: root
         group: root
         mode: '0644'
@@ -367,6 +367,11 @@
           DNS configuration failed and the previous configuration was restored.
           Cause: {{ ansible_failed_result.msg | default('unknown failure') }}.
           Verify connectivity from the machine console before retrying.
+
+- name: Remove legacy system-setup NetworkManager configuration
+  file:
+    path: /etc/NetworkManager/conf.d/90-system-setup-dns.conf
+    state: absent
 
 - name: Show managed DNS status
   debug:

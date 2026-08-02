@@ -1,7 +1,7 @@
 ---
-# Main site playbook for system configuration
+# Main playbook for the Debian-family baseline
 
-- name: System Setup and Configuration
+- name: Apply Ansible Debian Baseline
   hosts: all
   become: yes
   gather_facts: yes
@@ -47,7 +47,7 @@
     - name: Display completion summary
       debug:
         msg:
-          - "System configuration completed successfully for {{ inventory_hostname }}"
+          - "Ansible Debian Baseline applied successfully to {{ inventory_hostname }}"
           - "Installed packages: {{ 'Yes' if confirm_packages == 'yes' else 'No' }}"
           - "Configured DNS: {{ 'Yes' if confirm_dns == 'yes' else 'No' }}"
           - "DNS mode: {{ dns_mode if confirm_dns == 'yes' and manage_dns else 'skipped' }}"

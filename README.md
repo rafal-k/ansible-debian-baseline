@@ -1,6 +1,6 @@
-# System Setup with Ansible
+# Ansible Debian Baseline
 
-Ansible playbooks for provisioning Debian and Ubuntu workstations and servers. The project installs selected packages and can configure DNS through an integrated NetworkManager and systemd-resolved stack.
+A reusable Debian-family baseline for provisioning Debian and Ubuntu workstations and servers with Ansible. It installs selected packages and can configure DNS through an integrated NetworkManager and systemd-resolved stack.
 
 ## Requirements
 
@@ -99,7 +99,7 @@ roles/                   Common, package, and DNS roles
 inventory/group_vars/    Shared defaults loaded by every playbook
 host_vars/               Private per-host overrides
 inventory/               Private inventory and committed example
-ansible.cfg              Project Ansible configuration
+ansible.cfg              Repository Ansible configuration
 ```
 
 ## Development checks
