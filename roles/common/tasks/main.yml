@@ -1,0 +1,84 @@
+---
+# Common tasks for all hosts
+
+- name: Check if running on supported OS
+  assert:
+    that:
+      - ansible_facts['os_family'] == "Debian"
+    fail_msg: "This playbook only supports Debian/Ubuntu systems"
+    success_msg: >-
+      Running on supported OS: {{ ansible_facts['distribution'] }}
+      {{ ansible_facts['distribution_version'] }}
+  tags: always
+
+- name: Validate target user
+  getent:
+    database: passwd
+    key: "{{ target_user }}"
+  tags: always
+
+- name: Set target user home directory
+  set_fact:
+    target_home: "{{ ansible_facts.getent_passwd[target_user][4] }}"
+  tags: always
+
+- name: Check internet connectivity
+  command: ping -c 1 -W 2 google.com
+  changed_when: false
+  failed_when: false
+  register: internet_check
+  tags: always
+
+- name: Warn if no internet connectivity
+  debug:
+    msg: "WARNING: No internet connectivity detected. Some tasks may fail."
+  when: internet_check.rc != 0
+  tags: always
+
+- name: Check python3-apt availability for check mode
+  command:
+    argv:
+      - python3
+      - -c
+      - import apt
+  register: python3_apt_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: ansible_check_mode
+  tags: always
+
+- name: Require python3-apt before using check mode
+  assert:
+    that:
+      - python3_apt_check.rc == 0
+    fail_msg: >-
+      python3-apt is required on Debian-family targets for Ansible check mode.
+      Install it once with: sudo apt-get update && sudo apt-get install -y python3-apt
+  when: ansible_check_mode
+  tags: always
+
+- name: Update apt cache
+  apt:
+    update_cache: yes
+    cache_valid_time: 3600
+  tags: always
+
+- name: Perform system upgrade
+  apt:
+    upgrade: dist
+    autoremove: yes
+    autoclean: yes
+  when: system_update | default(false)
+  tags: system_update
+
+- name: Install essential packages
+  apt:
+    name:
+      - curl
+      - wget
+      - gnupg
+      - apt-transport-https
+      - ca-certificates
+    state: present
+  tags: essentials

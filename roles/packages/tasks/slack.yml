@@ -1,0 +1,34 @@
+---
+# Slack installation
+
+- name: Check if Slack is already installed
+  package_facts:
+    manager: apt
+
+- name: Create temporary directory for Slack download
+  tempfile:
+    state: directory
+    suffix: slack
+  register: slack_temp_dir
+  when: "'slack-desktop' not in ansible_facts.packages"
+
+- name: Download Slack .deb package
+  get_url:
+    url: "https://downloads.slack-edge.com/desktop-releases/linux/x64/{{ package_config.external_apps.slack.version }}/slack-desktop-{{ package_config.external_apps.slack.version }}-amd64.deb"
+    dest: "{{ slack_temp_dir.path }}/slack-desktop.deb"
+    mode: '0644'
+  when: "'slack-desktop' not in ansible_facts.packages"
+
+- name: Install Slack from .deb package
+  apt:
+    deb: "{{ slack_temp_dir.path }}/slack-desktop.deb"
+    state: present
+  when: "'slack-desktop' not in ansible_facts.packages"
+
+- name: Clean up Slack temporary directory
+  file:
+    path: "{{ slack_temp_dir.path }}"
+    state: absent
+  when:
+    - "'slack-desktop' not in ansible_facts.packages"
+    - slack_temp_dir is defined

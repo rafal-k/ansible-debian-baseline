@@ -1,0 +1,31 @@
+---
+# Brave Browser installation
+
+- name: Check if Brave Browser is already installed
+  package_facts:
+    manager: apt
+
+- name: Download Brave Browser keyring
+  get_url:
+    url: "{{ package_config.external_apps.brave_browser.keyring_url }}"
+    dest: /usr/share/keyrings/brave-browser-archive-keyring.gpg
+    mode: '0644'
+  when: "'brave-browser' not in ansible_facts.packages"
+
+- name: Download Brave Browser sources
+  get_url:
+    url: "{{ package_config.external_apps.brave_browser.sources_url }}"
+    dest: /etc/apt/sources.list.d/brave-browser-release.sources
+    mode: '0644'
+  when: "'brave-browser' not in ansible_facts.packages"
+
+- name: Update apt cache after adding Brave repository
+  apt:
+    update_cache: yes
+  when: "'brave-browser' not in ansible_facts.packages"
+
+- name: Install Brave Browser
+  apt:
+    name: brave-browser
+    state: present
+  when: "'brave-browser' not in ansible_facts.packages"

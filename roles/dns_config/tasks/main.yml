@@ -1,0 +1,24 @@
+---
+# Integrated NetworkManager and systemd-resolved DNS configuration
+
+- name: Explain that managed DNS is disabled
+  debug:
+    msg: >-
+      DNS configuration is disabled. Set manage_dns=true and choose
+      dns_mode=plain, opportunistic, or strict to opt in.
+  when: not manage_dns | bool
+
+- name: Validate managed DNS settings
+  assert:
+    that:
+      - dns_mode in ['plain', 'opportunistic', 'strict']
+      - dns_config.dnssec in ['no', 'allow-downgrade', 'yes']
+      - dns_config.ipv4_servers | length > 0
+      - dns_config.resolved_servers | length > 0
+      - dns_config.validation_hostname | length > 0
+    fail_msg: "Invalid dns_config settings; see inventory/group_vars/all.yml"
+  when: manage_dns | bool
+
+- name: Configure the managed DNS stack
+  include_tasks: integrated.yml
+  when: manage_dns | bool

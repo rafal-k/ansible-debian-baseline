@@ -1,0 +1,28 @@
+---
+# Ansible Inventory Example
+# Copy this file to hosts.yml and edit to match your actual machines:
+#   cp inventory/hosts.yml.example inventory/hosts.yml
+# Then edit hosts.yml with your real hosts (it's gitignored)
+
+all:
+  children:
+    workstations:
+      hosts:
+        # laptop:
+        #   ansible_host: localhost
+        #   ansible_connection: local
+        # desktop:
+        #   ansible_host: 192.168.1.100
+        #   ansible_user: your_username
+        # work-laptop:
+        #   ansible_host: 192.168.1.101
+        #   ansible_user: your_username
+
+    # servers:
+    #   hosts:
+    #     homeserver:
+    #       ansible_host: 192.168.1.200
+    #       ansible_user: your_username
+
+  vars:
+    ansible_python_interpreter: /usr/bin/python3

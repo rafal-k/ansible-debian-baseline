@@ -1,0 +1,151 @@
+---
+# Global variables for all hosts
+
+# System architecture mapping (Ansible → Debian naming)
+deb_architecture: >-
+  {{ 'amd64' if ansible_facts['architecture'] == 'x86_64'
+     else 'arm64' if ansible_facts['architecture'] == 'aarch64'
+     else ansible_facts['architecture'] }}
+
+# System update settings
+system_update: false  # Set to true to run apt update/upgrade
+
+# Non-root account that receives desktop applications and group memberships.
+# Override this in inventory when the SSH login differs from the desktop user.
+target_user: "{{ ansible_user | default(lookup('env', 'USER'), true) }}"
+
+# DNS configuration is intentionally opt-in. NetworkManager manages the
+# connection while systemd-resolved supplies caching, DNSSEC, and optional DoT.
+manage_dns: false
+dns_mode: "opportunistic"  # plain, opportunistic, or strict
+dns_config:
+  connection_name: ""  # Empty selects the connection on the default IPv4 route
+  dnssec: "allow-downgrade"  # no, allow-downgrade, or yes
+  domains: "~."
+  validation_hostname: "example.com"
+  ipv4_servers:
+    - "9.9.9.9"
+    - "149.112.112.112"
+  ipv6_servers:
+    - "2620:fe::fe"
+    - "2620:fe::9"
+  # The #name suffix authenticates the DoT endpoint in strict mode.
+  resolved_servers:
+    - "9.9.9.9#dns.quad9.net"
+    - "149.112.112.112#dns.quad9.net"
+    - "2620:fe::fe#dns.quad9.net"
+    - "2620:fe::9#dns.quad9.net"
+  fallback_servers:
+    - "1.1.1.1#cloudflare-dns.com"
+    - "1.0.0.1#cloudflare-dns.com"
+
+# Package installation settings
+package_config:
+  # Core development and system tools
+  common_tools:
+    - bat
+    - btop
+    - ca-certificates
+    - curl
+    - default-jdk
+    - direnv
+    - dnsutils
+    - emacs
+    - fastfetch
+    - fd-find
+    - fzf
+    - gcc
+    - git
+    - glances
+    - gnupg
+    - htop
+    - jq
+    - keepassxc
+    - lazygit
+    - libvirt-daemon-system
+    - make
+    - moc
+    - nmap
+    - nodejs
+    - npm
+    - pass
+    - python3-pip
+    - python3-venv
+    - qemu-system
+    - ranger
+    - ripgrep
+    - shellcheck
+    # - systemd-resolved  # Only install if using systemd-resolved as DNS provider
+    - thunderbird
+    - tmux
+    # - torbrowser-launcher  # Not in default repos
+    - tshark
+    - unzip
+    - vim
+    - wireshark
+    - zsh
+
+  # Third-party applications
+  external_apps:
+    ansible:
+      enabled: true
+
+    oh_my_zsh:
+      enabled: true
+      url: "https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh"
+
+    brave_browser:
+      enabled: true
+      keyring_url: "https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg"
+      sources_url: "https://brave-browser-apt-release.s3.brave.com/brave-browser.sources"
+
+    librewolf_browser:
+      enabled: true
+
+    slack:
+      enabled: true
+      version: "4.46.101"
+
+    docker:
+      enabled: true
+      gpg_url: "https://download.docker.com/linux/debian/gpg"
+
+    github_cli:
+      enabled: true
+      keyring_url: "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
+
+    trivy:
+      enabled: true
+      gpg_url: "https://aquasecurity.github.io/trivy-repo/deb/public.key"
+      repo: "deb [signed-by=/etc/apt/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main"
+
+  # AppImage applications
+  appimages:
+    enabled: true
+    install_dir: "/opt"
+    user_downloads: "{{ target_home }}/Downloads"
+
+    apps:
+      neovim:
+        url: "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.appimage"
+        filename: "nvim.appimage"
+        install_path: "/opt/neovim"
+
+      obsidian:
+        url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.9.12/Obsidian-1.9.12.AppImage"
+        filename: "obsidian.appimage"
+        install_path: "/opt/obsidian"
+
+      postman:
+        url: "https://dl.pstmn.io/download/latest/linux_64"
+        filename: "postman.tar.gz"
+        install_path: "/opt/postman"
+        extract: true
+        marker: "Postman"
+
+      zap:
+        url: "https://github.com/zaproxy/zaproxy/releases/download/v2.16.1/ZAP_2.16.1_Linux.tar.gz"
+        filename: "zap.tar.gz"
+        install_path: "/opt/zap"
+        extract: true
+        marker: "zap.sh"

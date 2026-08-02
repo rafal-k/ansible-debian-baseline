@@ -1,0 +1,23 @@
+---
+# DNS-only playbook
+
+- name: Configure Managed DNS Only
+  hosts: all
+  become: yes
+  gather_facts: yes
+
+  pre_tasks:
+    - name: Require explicit DNS opt-in
+      assert:
+        that:
+          - manage_dns | bool
+        fail_msg: >-
+          DNS management is disabled. Set manage_dns=true in inventory
+          after reviewing the selected mode and resolver addresses.
+
+  roles:
+    - role: common
+      tags: [common, always]
+
+    - role: dns_config
+      tags: [dns]

@@ -1,0 +1,34 @@
+# Local inventory with real hosts
+inventory/hosts.yml
+
+# Any sensitive host-specific vars
+host_vars/*
+!host_vars/.gitkeep
+
+# Backup files
+*.bak
+*.backup
+*~
+
+# Ansible retry files
+*.retry
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Temporary files
+/tmp/
+*.tmp

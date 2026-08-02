@@ -1,0 +1,37 @@
+---
+# Install Ansible via pipx on target machine
+
+- name: Install pipx
+  apt:
+    name: pipx
+    state: present
+
+- name: Ensure pipx path is configured
+  command: pipx ensurepath
+  become: no
+  changed_when: false
+
+- name: Check if Ansible is already installed via pipx
+  command: pipx list
+  register: pipx_list
+  become: no
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install Ansible via pipx
+  command: pipx install --include-deps ansible-core
+  become: no
+  when: "'ansible-core' not in pipx_list.stdout"
+
+- name: Display Ansible version
+  command: "{{ target_home }}/.local/bin/ansible --version"
+  become: no
+  changed_when: false
+  register: ansible_version
+  ignore_errors: yes
+  check_mode: false
+
+- name: Show installed Ansible version
+  debug:
+    msg: "{{ ansible_version.stdout_lines[0] if ansible_version.stdout_lines is defined and ansible_version.stdout_lines else 'Ansible installed - restart shell to use' }}"

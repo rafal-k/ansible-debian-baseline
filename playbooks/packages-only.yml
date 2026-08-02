@@ -1,0 +1,18 @@
+---
+# Packages-only playbook
+
+- name: Install Packages Only
+  hosts: all
+  become: yes
+  gather_facts: yes
+
+  vars:
+    install_packages: true
+    configure_dns: false
+
+  roles:
+    - role: common
+      tags: [common, always]
+
+    - role: packages
+      tags: [packages]

@@ -1,0 +1,127 @@
+---
+# AppImages installation
+
+- name: Create application directories
+  file:
+    path: "{{ item.value.install_path }}"
+    state: directory
+    mode: '0750'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  loop: "{{ package_config.appimages.apps | dict2items }}"
+  loop_control:
+    label: "{{ item.value.install_path }}"
+
+- name: Create user Downloads directory
+  file:
+    path: "{{ package_config.appimages.user_downloads }}"
+    state: directory
+    mode: '0700'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  become: no
+
+- name: Check if AppImages already exist
+  stat:
+    path: "{{ item.value.install_path }}/{{ item.value.filename }}"
+  register: appimage_exists
+  loop: "{{ package_config.appimages.apps | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: item.value.extract is not defined or not item.value.extract
+
+- name: Download AppImage applications
+  get_url:
+    url: "{{ item.item.value.url }}"
+    dest: "{{ package_config.appimages.user_downloads }}/{{ item.item.value.filename }}"
+    mode: '0750'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  loop: "{{ appimage_exists.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - item.skipped is not defined
+    - not item.stat.exists
+
+- name: Check if archive applications are already installed
+  stat:
+    path: "{{ item.value.install_path }}/{{ item.value.marker }}"
+  register: archive_exists
+  loop: "{{ package_config.appimages.apps | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  when: item.value.extract is defined and item.value.extract
+
+- name: Download archive applications
+  get_url:
+    url: "{{ item.item.value.url }}"
+    dest: "{{ package_config.appimages.user_downloads }}/{{ item.item.value.filename }}"
+    mode: '0640'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  loop: "{{ archive_exists.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - item.skipped is not defined
+    - not item.stat.exists
+
+- name: Move AppImage files to installation directories
+  copy:
+    src: "{{ package_config.appimages.user_downloads }}/{{ item.item.value.filename }}"
+    dest: "{{ item.item.value.install_path }}/{{ item.item.value.filename }}"
+    mode: '0750'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    remote_src: yes
+  loop: "{{ appimage_exists.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - item.skipped is not defined
+    - not item.stat.exists
+
+- name: Extract archive applications
+  unarchive:
+    src: "{{ package_config.appimages.user_downloads }}/{{ item.item.value.filename }}"
+    dest: "{{ item.item.value.install_path }}"
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+    remote_src: yes
+    extra_opts: --strip-components=1
+  loop: "{{ archive_exists.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - item.skipped is not defined
+    - not item.stat.exists
+
+- name: Clean up downloaded AppImage files
+  file:
+    path: "{{ package_config.appimages.user_downloads }}/{{ item.item.value.filename }}"
+    state: absent
+  loop: "{{ appimage_exists.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - item.skipped is not defined
+    - not item.stat.exists
+
+- name: Clean up downloaded archive files
+  file:
+    path: "{{ package_config.appimages.user_downloads }}/{{ item.item.value.filename }}"
+    state: absent
+  loop: "{{ archive_exists.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+  when:
+    - item.skipped is not defined
+    - not item.stat.exists
+
+- name: Display AppImage installation locations
+  debug:
+    msg: "{{ item.key | title }} installed to {{ item.value.install_path }}"
+  loop: "{{ package_config.appimages.apps | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"

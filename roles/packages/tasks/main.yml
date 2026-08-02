@@ -1,0 +1,70 @@
+---
+# Package installation tasks
+
+- name: Pre-seed wireshark debconf for non-root capture
+  debconf:
+    name: wireshark-common
+    question: wireshark-common/install-setuid
+    value: "true"
+    vtype: boolean
+  tags: [packages, common_tools]
+
+- name: Install common tools from repository
+  apt:
+    name: "{{ package_config.common_tools }}"
+    state: present
+  environment:
+    DEBIAN_FRONTEND: noninteractive
+  tags: [packages, common_tools]
+
+- name: Add user to wireshark group for non-root capture
+  user:
+    name: "{{ target_user }}"
+    groups: wireshark
+    append: yes
+  tags: [packages, common_tools]
+
+- name: Install Ansible via pipx
+  include_tasks: ansible.yml
+  when: package_config.external_apps.ansible.enabled | default(true)
+  tags: [packages, ansible]
+
+- name: Install Oh My Zsh
+  include_tasks: oh_my_zsh.yml
+  when: package_config.external_apps.oh_my_zsh.enabled | default(true)
+  tags: [packages, oh_my_zsh]
+
+- name: Install Brave Browser
+  include_tasks: brave_browser.yml
+  when: package_config.external_apps.brave_browser.enabled | default(true)
+  tags: [packages, brave_browser]
+
+- name: Install Librewolf Browser
+  include_tasks: librewolf_browser.yml
+  when: package_config.external_apps.librewolf_browser.enabled | default(true)
+  tags: [packages, librewolf_browser]
+
+- name: Install Slack
+  include_tasks: slack.yml
+  when: package_config.external_apps.slack.enabled | default(true)
+  tags: [packages, slack]
+
+- name: Install Docker
+  include_tasks: docker.yml
+  when: package_config.external_apps.docker.enabled | default(true)
+  tags: [packages, docker]
+
+- name: Install GitHub CLI
+  include_tasks: github_cli.yml
+  when: package_config.external_apps.github_cli.enabled | default(true)
+  tags: [packages, github_cli]
+
+- name: Install Trivy
+  include_tasks: trivy.yml
+  when: package_config.external_apps.trivy.enabled | default(true)
+  tags: [packages, trivy]
+
+- name: Install AppImages
+  include_tasks: appimages.yml
+  when: package_config.appimages.enabled | default(true)
+  tags: [packages, appimages]

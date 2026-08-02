@@ -1,0 +1,34 @@
+---
+# Oh My Zsh installation
+
+- name: Check if Oh My Zsh is already installed
+  stat:
+    path: "{{ target_home }}/.oh-my-zsh"
+  register: oh_my_zsh_installed
+  become: no
+
+- name: Download Oh My Zsh installation script
+  get_url:
+    url: "{{ package_config.external_apps.oh_my_zsh.url }}"
+    dest: "/tmp/install_oh_my_zsh.sh"
+    mode: '0755'
+  when: not oh_my_zsh_installed.stat.exists
+
+- name: Install Oh My Zsh
+  shell: sh /tmp/install_oh_my_zsh.sh --unattended
+  environment:
+    RUNZSH: 'no'
+  become: no
+  when: not oh_my_zsh_installed.stat.exists
+
+- name: Clean up Oh My Zsh installation script
+  file:
+    path: "/tmp/install_oh_my_zsh.sh"
+    state: absent
+  when: not oh_my_zsh_installed.stat.exists
+
+- name: Set zsh as default shell for user
+  user:
+    name: "{{ target_user }}"
+    shell: /bin/zsh
+  when: not oh_my_zsh_installed.stat.exists
