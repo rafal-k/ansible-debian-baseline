@@ -1,34 +1,55 @@
 ---
-# Oh My Zsh installation
+# Install Oh My Zsh unattended for the configured desktop user.
 
-- name: Check if Oh My Zsh is already installed
+- name: Inspect Oh My Zsh installation
   stat:
     path: "{{ target_home }}/.oh-my-zsh"
   register: oh_my_zsh_installed
-  become: no
 
-- name: Download Oh My Zsh installation script
-  get_url:
-    url: "{{ package_config.external_apps.oh_my_zsh.url }}"
-    dest: "/tmp/install_oh_my_zsh.sh"
-    mode: '0755'
-  when: not oh_my_zsh_installed.stat.exists
+- name: Preview Oh My Zsh installation
+  debug:
+    msg: "Would install Oh My Zsh for {{ target_user }} and set zsh as its shell."
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - not oh_my_zsh_installed.stat.exists
 
-- name: Install Oh My Zsh
-  shell: sh /tmp/install_oh_my_zsh.sh --unattended
-  environment:
-    RUNZSH: 'no'
-  become: no
-  when: not oh_my_zsh_installed.stat.exists
+- name: Install Oh My Zsh for target user
+  when:
+    - not ansible_check_mode
+    - not oh_my_zsh_installed.stat.exists
+  block:
+    - name: Download Oh My Zsh installation script
+      get_url:
+        url: "{{ package_config.external_apps.oh_my_zsh.url }}"
+        dest: "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
+        mode: '0755'
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
 
-- name: Clean up Oh My Zsh installation script
-  file:
-    path: "/tmp/install_oh_my_zsh.sh"
-    state: absent
-  when: not oh_my_zsh_installed.stat.exists
+    - name: Run Oh My Zsh unattended installer
+      command:
+        argv:
+          - sh
+          - "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
+          - --unattended
+      become: true
+      become_user: "{{ target_user }}"
+      environment:
+        HOME: "{{ target_home }}"
+        RUNZSH: 'no'
+        CHSH: 'no'
 
-- name: Set zsh as default shell for user
+  always:
+    - name: Remove Oh My Zsh installation script
+      file:
+        path: "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
+        state: absent
+
+- name: Set zsh as default shell for target user
   user:
     name: "{{ target_user }}"
     shell: /bin/zsh
-  when: not oh_my_zsh_installed.stat.exists
+  when:
+    - not ansible_check_mode
+    - not oh_my_zsh_installed.stat.exists

@@ -75,6 +75,7 @@ package_config:
     - ranger
     - ripgrep
     - shellcheck
+    - skanpage
     # - systemd-resolved  # Only install if using systemd-resolved as DNS provider
     - thunderbird
     - tmux
@@ -104,7 +105,69 @@ package_config:
 
     slack:
       enabled: true
-      version: "4.46.101"
+      download_page: "https://slack.com/downloads/instructions/linux?ddl=1&build=deb"
+      obsolete_repository: "/etc/apt/sources.list.d/slack.list"
+
+    obsidian:
+      enabled: true
+      version: "1.13.4"
+      url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/obsidian_1.13.4_amd64.deb"
+      checksum: "sha256:01c906fe0207f8d35219df1b743690722d0dc405bc1f6786ac5046b076b0fe13"
+
+    neovim:
+      enabled: true
+      url: "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.appimage"
+      checksum: "sha256:cdbd8b533b500e272021e1021eafcfe28a77fc4d769465a8f1a48a34002383a7"
+      filename: "nvim.appimage"
+      install_path: "/opt/neovim"
+      command_path: "/usr/local/bin/nvim"
+
+    postman:
+      enabled: true
+      url: "https://dl.pstmn.io/download/latest/linux_64"
+      install_path: "/opt/postman"
+      executable: "/opt/postman/app/Postman"
+      icon: "/opt/postman/app/resources/app/assets/icon.png"
+      launcher: "{{ target_home }}/.local/share/applications/postman.desktop"
+
+    zap:
+      enabled: true
+      version: "2.17.0"
+      url: "https://github.com/zaproxy/zaproxy/releases/download/v2.17.0/ZAP_2.17.0_Linux.tar.gz"
+      checksum: "sha256:efe799aaa3627db683b43f00c9c210aea0b75c00cc8f0a0f0434d12bb3ddde5a"
+      install_path: "/opt/zap"
+      executable: "/opt/zap/zap.sh"
+      icon: "/opt/zap/zap.ico"
+      command_path: "/usr/local/bin/zap"
+      launcher: "{{ target_home }}/.local/share/applications/owasp-zap.desktop"
+
+    caido:
+      enabled: true
+      version: "0.57.1"
+      url: "https://caido.download/releases/v0.57.1/caido-desktop-v0.57.1-linux-x86_64.deb"
+      checksum: "sha256:7ceb17b73be3ebf534dcf320a479efeef7658573bdb9b62272f02383c9d37334"
+
+    burp_suite:
+      enabled: true
+      version: "2026.7.2"
+      url: "https://portswigger.net/burp/releases/download?product=desktop&version=2026.7.2&type=Linux"
+      checksum: "sha256:4f5a1a2b0a8b89eca78a6bc386e49170b0761009b9b3ce69250ce82a1dda28db"
+      install_path: "/opt/burpsuite"
+      executable: "/opt/burpsuite/BurpSuite"
+      icon: "/opt/burpsuite/.install4j/BurpSuite.png"
+      command_path: "/usr/local/bin/burpsuite"
+      launcher: "/usr/share/applications/burpsuite.desktop"
+
+    tor_browser:
+      enabled: true
+      version: "15.0.19"
+      url: "https://www.torproject.org/dist/torbrowser/15.0.19/tor-browser-linux-x86_64-15.0.19.tar.xz"
+      signature_url: "https://www.torproject.org/dist/torbrowser/15.0.19/tor-browser-linux-x86_64-15.0.19.tar.xz.asc"
+      signing_key_url: "https://openpgpkey.torproject.org/.well-known/openpgpkey/torproject.org/hu/kounek7zrdx745qydx6p59t9mqjpuhdf"
+      signing_key_fingerprint: "EF6E286DDA85EA2A4BA7DE684E2C6E8793298290"
+      install_path: "/opt/tor-browser"
+      executable: "/opt/tor-browser/start-tor-browser.desktop"
+      launcher: "{{ target_home }}/.local/share/applications/start-tor-browser.desktop"
 
     docker:
       enabled: true
@@ -118,34 +181,3 @@ package_config:
       enabled: true
       gpg_url: "https://aquasecurity.github.io/trivy-repo/deb/public.key"
       repo: "deb [signed-by=/etc/apt/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main"
-
-  # AppImage applications
-  appimages:
-    enabled: true
-    install_dir: "/opt"
-    user_downloads: "{{ target_home }}/Downloads"
-
-    apps:
-      neovim:
-        url: "https://github.com/neovim/neovim/releases/latest/download/nvim-linux-x86_64.appimage"
-        filename: "nvim.appimage"
-        install_path: "/opt/neovim"
-
-      obsidian:
-        url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.9.12/Obsidian-1.9.12.AppImage"
-        filename: "obsidian.appimage"
-        install_path: "/opt/obsidian"
-
-      postman:
-        url: "https://dl.pstmn.io/download/latest/linux_64"
-        filename: "postman.tar.gz"
-        install_path: "/opt/postman"
-        extract: true
-        marker: "Postman"
-
-      zap:
-        url: "https://github.com/zaproxy/zaproxy/releases/download/v2.16.1/ZAP_2.16.1_Linux.tar.gz"
-        filename: "zap.tar.gz"
-        install_path: "/opt/zap"
-        extract: true
-        marker: "zap.sh"

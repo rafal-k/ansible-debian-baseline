@@ -1,0 +1,24 @@
+---
+# Bootstrap the target with the Python packages required by Ansible's Debian
+# modules. Raw commands work before Python and facts are available.
+
+- name: Check target Ansible Python prerequisites
+  raw: >-
+    command -v python3 >/dev/null 2>&1 &&
+    python3 -c 'import apt' >/dev/null 2>&1
+  register: ansible_python_prerequisites
+  changed_when: false
+  failed_when: false
+  check_mode: false
+
+- name: Install target Ansible Python prerequisites
+  raw: >-
+    apt-get update &&
+    DEBIAN_FRONTEND=noninteractive apt-get install -y python3 python3-apt
+  register: ansible_python_bootstrap
+  changed_when: true
+  when: ansible_python_prerequisites.rc != 0
+  check_mode: false
+
+- name: Gather facts after target bootstrap
+  setup:

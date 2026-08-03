@@ -5,32 +5,51 @@
   package_facts:
     manager: apt
 
+- name: Preview Trivy installation
+  debug:
+    msg: >-
+      Would add Aqua Security's official Trivy repository and install trivy.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - "'trivy' not in ansible_facts.packages"
+
 - name: Download Trivy GPG key
   shell: curl -fsSL "{{ package_config.external_apps.trivy.gpg_url }}" | gpg --dearmor -o /etc/apt/keyrings/trivy.gpg
   args:
     creates: /etc/apt/keyrings/trivy.gpg
-  when: "'trivy' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'trivy' not in ansible_facts.packages"
 
 - name: Set permissions on Trivy GPG key
   file:
     path: /etc/apt/keyrings/trivy.gpg
     mode: '0644'
-  when: "'trivy' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'trivy' not in ansible_facts.packages"
 
 - name: Add Trivy repository
   apt_repository:
     repo: "{{ package_config.external_apps.trivy.repo }}"
     filename: trivy
     state: present
-  when: "'trivy' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'trivy' not in ansible_facts.packages"
 
 - name: Update apt cache after adding Trivy repository
   apt:
     update_cache: yes
-  when: "'trivy' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'trivy' not in ansible_facts.packages"
 
 - name: Install Trivy
   apt:
     name: trivy
     state: present
-  when: "'trivy' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'trivy' not in ansible_facts.packages"

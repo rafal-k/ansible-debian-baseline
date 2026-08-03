@@ -24,14 +24,25 @@
   become: no
   when: "'ansible-core' not in pipx_list.stdout"
 
+- name: Inspect target Ansible executable
+  stat:
+    path: "{{ target_home }}/.local/bin/ansible"
+  register: target_ansible_executable
+  become: no
+
 - name: Display Ansible version
   command: "{{ target_home }}/.local/bin/ansible --version"
   become: no
   changed_when: false
   register: ansible_version
-  ignore_errors: yes
   check_mode: false
+  when: target_ansible_executable.stat.exists
 
 - name: Show installed Ansible version
   debug:
-    msg: "{{ ansible_version.stdout_lines[0] if ansible_version.stdout_lines is defined and ansible_version.stdout_lines else 'Ansible installed - restart shell to use' }}"
+    msg: >-
+      {{
+        ansible_version.stdout_lines[0]
+        if ansible_version.stdout_lines is defined and ansible_version.stdout_lines
+        else 'Ansible would be installed via pipx'
+      }}

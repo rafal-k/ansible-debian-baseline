@@ -5,11 +5,13 @@ A reusable Debian-family baseline for provisioning Debian and Ubuntu workstation
 ## Requirements
 
 - A control machine with Ansible installed
-- Python 3 on managed hosts (`python3-apt` is also required for check mode)
 - SSH access and sudo privileges
 - A non-root `target_user` for desktop applications and group membership
 
-Install Ansible through your operating system packages or an isolated `pipx` environment. Managed Debian-family hosts also need OpenSSH, Python 3, and sudo access before the playbooks can run.
+Install Ansible through your operating system packages or an isolated `pipx`
+environment. Managed Debian-family hosts need OpenSSH and sudo access. The
+playbooks automatically bootstrap `python3` and `python3-apt` before gathering
+facts or using Ansible's Debian modules.
 
 ## Configure inventory
 
@@ -67,6 +69,9 @@ Dictionary overrides replace Ansible dictionaries at their precedence level. A h
 - DNS changes can interrupt an SSH session. Test DNS playbooks on a console-accessible host first.
 - Failed resolution tests trigger an automatic best-effort rollback. Console access is still recommended because a lost SSH transport can prevent Ansible from executing its rescue tasks.
 - Third-party applications are enabled by default. Review versions, URLs, and enabled flags before deployment.
+- On a fresh target, the bootstrap may install `python3` and `python3-apt` even
+  during check mode; these packages are required before Ansible can simulate
+  Debian package changes.
 - Check mode is useful but cannot fully predict command-driven NetworkManager and installer behavior.
 
 After DNS changes, verify both resolution and routing with `resolvectl status`, `nmcli connection show`, and a normal lookup such as `dig example.com`.

@@ -1,0 +1,145 @@
+---
+# Install a pinned OWASP ZAP archive verified with its published digest.
+
+- name: Validate ZAP checksum
+  assert:
+    that:
+      - package_config.external_apps.zap.checksum is match('^sha256:[0-9a-fA-F]{64}$')
+    fail_msg: "OWASP ZAP requires a valid SHA-256 checksum"
+
+- name: Install ZAP Java runtime
+  apt:
+    name: default-jre
+    state: present
+
+- name: Inspect installed ZAP executable
+  stat:
+    path: "{{ package_config.external_apps.zap.executable }}"
+  register: installed_zap
+
+- name: Inspect ZAP desktop launcher
+  stat:
+    path: "{{ package_config.external_apps.zap.launcher }}"
+  register: installed_zap_launcher
+
+- name: Inspect installed ZAP version marker
+  slurp:
+    src: "{{ package_config.external_apps.zap.install_path }}/.ansible-version"
+  register: installed_zap_version_file
+  failed_when: false
+
+- name: Determine whether ZAP installation is required
+  set_fact:
+    zap_install_required: >-
+      {{
+        not installed_zap.stat.exists or
+        installed_zap_version_file.content | default('') | b64decode | trim !=
+          package_config.external_apps.zap.version
+      }}
+
+- name: Preview checksum-verified ZAP installation
+  debug:
+    msg: >-
+      Would install OWASP ZAP {{ package_config.external_apps.zap.version }}
+      under {{ package_config.external_apps.zap.install_path }} after verifying
+      {{ package_config.external_apps.zap.checksum }}, and create its desktop
+      launcher.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - (zap_install_required | bool) or (not installed_zap_launcher.stat.exists)
+
+- name: Create ZAP installation directory
+  file:
+    path: "{{ package_config.external_apps.zap.install_path }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  when: not ansible_check_mode
+
+- name: Install verified ZAP archive
+  when:
+    - not ansible_check_mode
+    - zap_install_required | bool
+  block:
+    - name: Create temporary directory for ZAP
+      tempfile:
+        state: directory
+        suffix: zap
+      register: zap_temp_dir
+
+    - name: Download and verify ZAP archive
+      get_url:
+        url: "{{ package_config.external_apps.zap.url }}"
+        dest: "{{ zap_temp_dir.path }}/zap.tar.gz"
+        checksum: "{{ package_config.external_apps.zap.checksum }}"
+        mode: '0644'
+
+    - name: Extract ZAP archive
+      unarchive:
+        src: "{{ zap_temp_dir.path }}/zap.tar.gz"
+        dest: "{{ package_config.external_apps.zap.install_path }}"
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        remote_src: true
+        extra_opts:
+          - --strip-components=1
+
+    - name: Record installed ZAP version
+      copy:
+        content: "{{ package_config.external_apps.zap.version }}\n"
+        dest: "{{ package_config.external_apps.zap.install_path }}/.ansible-version"
+        mode: '0644'
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+
+  always:
+    - name: Remove temporary ZAP files
+      file:
+        path: "{{ zap_temp_dir.path }}"
+        state: absent
+      when:
+        - zap_temp_dir is defined
+        - zap_temp_dir.path is defined
+
+- name: Expose ZAP on the system PATH
+  file:
+    src: "{{ package_config.external_apps.zap.executable }}"
+    dest: "{{ package_config.external_apps.zap.command_path }}"
+    state: link
+    force: true
+  when: not ansible_check_mode
+
+- name: Inspect installed ZAP icon
+  stat:
+    path: "{{ package_config.external_apps.zap.icon }}"
+  register: installed_zap_icon
+  when: not ansible_check_mode
+
+- name: Require bundled ZAP icon
+  assert:
+    that:
+      - installed_zap_icon.stat.exists
+    fail_msg: >-
+      The installed ZAP archive does not contain the expected icon at
+      {{ package_config.external_apps.zap.icon }}.
+  when: not ansible_check_mode
+
+- name: Create user applications directory for ZAP
+  file:
+    path: "{{ package_config.external_apps.zap.launcher | dirname }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  when: not ansible_check_mode
+
+- name: Install ZAP desktop launcher
+  template:
+    src: owasp-zap.desktop.j2
+    dest: "{{ package_config.external_apps.zap.launcher }}"
+    mode: '0644'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  when: not ansible_check_mode

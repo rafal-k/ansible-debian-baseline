@@ -1,0 +1,99 @@
+---
+# Install Postman from its official Linux archive and add an XDG launcher.
+
+- name: Require a Postman-supported architecture
+  assert:
+    that:
+      - ansible_facts['architecture'] == 'x86_64'
+    fail_msg: >-
+      The configured Postman archive supports x86_64 only. Disable Postman or
+      define the appropriate official archive for {{ ansible_facts['architecture'] }}.
+
+- name: Install Postman runtime requirement
+  apt:
+    name: openssl
+    state: present
+
+- name: Inspect installed Postman executable
+  stat:
+    path: "{{ package_config.external_apps.postman.executable }}"
+  register: installed_postman
+
+- name: Inspect Postman desktop launcher
+  stat:
+    path: "{{ package_config.external_apps.postman.launcher }}"
+  register: installed_postman_launcher
+
+- name: Preview Postman installation
+  debug:
+    msg: >-
+      Would install Postman under
+      {{ package_config.external_apps.postman.install_path }} and create the
+      launcher {{ package_config.external_apps.postman.launcher }}.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - not installed_postman.stat.exists or not installed_postman_launcher.stat.exists
+
+- name: Create Postman installation directory
+  file:
+    path: "{{ package_config.external_apps.postman.install_path }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  when: not ansible_check_mode
+
+- name: Install Postman archive
+  when:
+    - not ansible_check_mode
+    - not installed_postman.stat.exists
+  block:
+    - name: Create temporary directory for Postman
+      tempfile:
+        state: directory
+        suffix: postman
+      register: postman_temp_dir
+
+    - name: Download official Postman Linux archive
+      get_url:
+        url: "{{ package_config.external_apps.postman.url }}"
+        dest: "{{ postman_temp_dir.path }}/postman.tar.gz"
+        mode: '0644'
+
+    - name: Extract Postman archive
+      unarchive:
+        src: "{{ postman_temp_dir.path }}/postman.tar.gz"
+        dest: "{{ package_config.external_apps.postman.install_path }}"
+        owner: "{{ target_user }}"
+        group: "{{ target_user }}"
+        remote_src: true
+        extra_opts:
+          - --strip-components=1
+
+  always:
+    - name: Remove temporary Postman files
+      file:
+        path: "{{ postman_temp_dir.path }}"
+        state: absent
+      when:
+        - postman_temp_dir is defined
+        - postman_temp_dir.path is defined
+
+- name: Create user applications directory for Postman
+  file:
+    path: "{{ package_config.external_apps.postman.launcher | dirname }}"
+    state: directory
+    mode: '0755'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  when: not ansible_check_mode
+
+- name: Install Postman desktop launcher
+  template:
+    src: postman.desktop.j2
+    dest: "{{ package_config.external_apps.postman.launcher }}"
+    mode: '0644'
+    owner: "{{ target_user }}"
+    group: "{{ target_user }}"
+  when: not ansible_check_mode

@@ -4,13 +4,16 @@
 - name: Install Packages Only
   hosts: all
   become: yes
-  gather_facts: yes
+  gather_facts: no
 
   vars:
     install_packages: true
     configure_dns: false
 
   roles:
+    - role: bootstrap
+      tags: [bootstrap, always]
+
     - role: common
       tags: [common, always]
 

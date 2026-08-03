@@ -5,25 +5,42 @@
   package_facts:
     manager: apt
 
+- name: Preview Librewolf Browser installation
+  debug:
+    msg: >-
+      Would enable the Librewolf extrepo repository and install librewolf.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - "'librewolf' not in ansible_facts.packages"
+
 - name: Install extrepo if not present
   apt:
     name: extrepo
     state: present
-  when: "'librewolf' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'librewolf' not in ansible_facts.packages"
 
 - name: Enable Librewolf repository with extrepo
   command: extrepo enable librewolf
   args:
     creates: /etc/apt/sources.list.d/extrepo_librewolf.sources
-  when: "'librewolf' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'librewolf' not in ansible_facts.packages"
 
 - name: Update apt cache after adding Librewolf repository
   apt:
     update_cache: yes
-  when: "'librewolf' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'librewolf' not in ansible_facts.packages"
 
 - name: Install Librewolf Browser
   apt:
     name: librewolf
     state: present
-  when: "'librewolf' not in ansible_facts.packages"
+  when:
+    - not ansible_check_mode
+    - "'librewolf' not in ansible_facts.packages"

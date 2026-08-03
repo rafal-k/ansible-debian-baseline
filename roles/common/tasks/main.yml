@@ -35,27 +35,12 @@
   when: internet_check.rc != 0
   tags: always
 
-- name: Check python3-apt availability for check mode
-  command:
-    argv:
-      - python3
-      - -c
-      - import apt
-  register: python3_apt_check
-  changed_when: false
-  failed_when: false
+- name: Remove obsolete Slack repository before apt operations
+  file:
+    path: "{{ package_config.external_apps.slack.obsolete_repository }}"
+    state: absent
   check_mode: false
-  when: ansible_check_mode
-  tags: always
-
-- name: Require python3-apt before using check mode
-  assert:
-    that:
-      - python3_apt_check.rc == 0
-    fail_msg: >-
-      python3-apt is required on Debian-family targets for Ansible check mode.
-      Install it once with: sudo apt-get update && sudo apt-get install -y python3-apt
-  when: ansible_check_mode
+  when: package_config.external_apps.slack is defined
   tags: always
 
 - name: Update apt cache
@@ -80,5 +65,6 @@
       - gnupg
       - apt-transport-https
       - ca-certificates
+      - python3-apt
     state: present
   tags: essentials

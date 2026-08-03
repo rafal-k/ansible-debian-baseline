@@ -17,54 +17,107 @@
     DEBIAN_FRONTEND: noninteractive
   tags: [packages, common_tools]
 
+- name: Check whether the wireshark group exists
+  command:
+    argv:
+      - getent
+      - group
+      - wireshark
+  register: wireshark_group
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  tags: [packages, common_tools]
+
+- name: Require wireshark group after package installation
+  assert:
+    that:
+      - wireshark_group.rc == 0
+    fail_msg: >-
+      The wireshark package was installed but did not create its expected
+      group. Verify wireshark-common package configuration on the target.
+  when: not ansible_check_mode
+  tags: [packages, common_tools]
+
 - name: Add user to wireshark group for non-root capture
   user:
     name: "{{ target_user }}"
     groups: wireshark
     append: yes
+  when: wireshark_group.rc == 0
   tags: [packages, common_tools]
 
 - name: Install Ansible via pipx
-  include_tasks: ansible.yml
+  import_tasks: ansible.yml
   when: package_config.external_apps.ansible.enabled | default(true)
   tags: [packages, ansible]
 
 - name: Install Oh My Zsh
-  include_tasks: oh_my_zsh.yml
+  import_tasks: oh_my_zsh.yml
   when: package_config.external_apps.oh_my_zsh.enabled | default(true)
   tags: [packages, oh_my_zsh]
 
 - name: Install Brave Browser
-  include_tasks: brave_browser.yml
+  import_tasks: brave_browser.yml
   when: package_config.external_apps.brave_browser.enabled | default(true)
   tags: [packages, brave_browser]
 
 - name: Install Librewolf Browser
-  include_tasks: librewolf_browser.yml
+  import_tasks: librewolf_browser.yml
   when: package_config.external_apps.librewolf_browser.enabled | default(true)
   tags: [packages, librewolf_browser]
 
 - name: Install Slack
-  include_tasks: slack.yml
+  import_tasks: slack.yml
   when: package_config.external_apps.slack.enabled | default(true)
   tags: [packages, slack]
 
+- name: Install Obsidian
+  import_tasks: obsidian.yml
+  when: package_config.external_apps.obsidian.enabled | default(true)
+  tags: [packages, obsidian]
+
+- name: Install Neovim AppImage
+  import_tasks: neovim.yml
+  when: package_config.external_apps.neovim.enabled | default(true)
+  tags: [packages, neovim]
+
+- name: Install Postman
+  import_tasks: postman.yml
+  when: package_config.external_apps.postman.enabled | default(true)
+  tags: [packages, postman]
+
+- name: Install OWASP ZAP
+  import_tasks: zap.yml
+  when: package_config.external_apps.zap.enabled | default(true)
+  tags: [packages, zap]
+
+- name: Install Caido
+  import_tasks: caido.yml
+  when: package_config.external_apps.caido.enabled | default(true)
+  tags: [packages, caido]
+
+- name: Install Burp Suite
+  import_tasks: burp_suite.yml
+  when: package_config.external_apps.burp_suite.enabled | default(true)
+  tags: [packages, burp_suite]
+
+- name: Install Tor Browser
+  import_tasks: tor_browser.yml
+  when: package_config.external_apps.tor_browser.enabled | default(true)
+  tags: [packages, tor_browser]
+
 - name: Install Docker
-  include_tasks: docker.yml
+  import_tasks: docker.yml
   when: package_config.external_apps.docker.enabled | default(true)
   tags: [packages, docker]
 
 - name: Install GitHub CLI
-  include_tasks: github_cli.yml
+  import_tasks: github_cli.yml
   when: package_config.external_apps.github_cli.enabled | default(true)
   tags: [packages, github_cli]
 
 - name: Install Trivy
-  include_tasks: trivy.yml
+  import_tasks: trivy.yml
   when: package_config.external_apps.trivy.enabled | default(true)
   tags: [packages, trivy]
-
-- name: Install AppImages
-  include_tasks: appimages.yml
-  when: package_config.appimages.enabled | default(true)
-  tags: [packages, appimages]

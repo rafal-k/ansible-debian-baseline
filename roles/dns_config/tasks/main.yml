@@ -20,5 +20,5 @@
   when: manage_dns | bool
 
 - name: Configure the managed DNS stack
-  include_tasks: integrated.yml
+  import_tasks: integrated.yml
   when: manage_dns | bool

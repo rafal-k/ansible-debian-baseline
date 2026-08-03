@@ -1,0 +1,73 @@
+---
+# Install Caido from its pinned, checksum-verified official Debian package.
+# The package provides the application launcher and icon system-wide.
+
+- name: Require a Caido-supported Debian architecture
+  assert:
+    that:
+      - deb_architecture == 'amd64'
+    fail_msg: >-
+      The configured Caido Debian package supports amd64 only. Disable Caido
+      or define a verified official package for {{ deb_architecture }}.
+
+- name: Validate Caido checksum
+  assert:
+    that:
+      - package_config.external_apps.caido.checksum is match('^sha256:[0-9a-fA-F]{64}$')
+    fail_msg: "Caido requires a valid SHA-256 checksum"
+
+- name: Read installed package facts for Caido
+  package_facts:
+    manager: apt
+
+- name: Determine whether Caido installation is required
+  set_fact:
+    caido_install_required: >-
+      {{
+        'caido' not in ansible_facts.packages or
+        ansible_facts.packages['caido'][0].version !=
+          package_config.external_apps.caido.version
+      }}
+
+- name: Preview verified Caido installation
+  debug:
+    msg: >-
+      Would install Caido {{ package_config.external_apps.caido.version }}
+      from its checksum-verified official Debian package. The package supplies
+      the system desktop launcher and icon.
+  changed_when: true
+  when:
+    - ansible_check_mode
+    - caido_install_required | bool
+
+- name: Install verified Caido Debian package
+  when:
+    - not ansible_check_mode
+    - caido_install_required | bool
+  block:
+    - name: Create temporary directory for Caido
+      tempfile:
+        state: directory
+        suffix: caido
+      register: caido_temp_dir
+
+    - name: Download and verify Caido Debian package
+      get_url:
+        url: "{{ package_config.external_apps.caido.url }}"
+        dest: "{{ caido_temp_dir.path }}/caido.deb"
+        checksum: "{{ package_config.external_apps.caido.checksum }}"
+        mode: '0644'
+
+    - name: Install Caido Debian package
+      apt:
+        deb: "{{ caido_temp_dir.path }}/caido.deb"
+        state: present
+
+  always:
+    - name: Remove temporary Caido files
+      file:
+        path: "{{ caido_temp_dir.path }}"
+        state: absent
+      when:
+        - caido_temp_dir is defined
+        - caido_temp_dir.path is defined

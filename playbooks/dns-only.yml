@@ -4,7 +4,7 @@
 - name: Configure Managed DNS Only
   hosts: all
   become: yes
-  gather_facts: yes
+  gather_facts: no
 
   pre_tasks:
     - name: Require explicit DNS opt-in
@@ -16,6 +16,9 @@
           after reviewing the selected mode and resolver addresses.
 
   roles:
+    - role: bootstrap
+      tags: [bootstrap, always]
+
     - role: common
       tags: [common, always]
 
