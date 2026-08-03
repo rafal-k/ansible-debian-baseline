@@ -10,6 +10,134 @@
       The configured Slack download page supplies an amd64 package. Disable
       Slack or provide an official package source for {{ deb_architecture }}.
 
+- name: Install Slack package-signature verification tools
+  ansible.builtin.apt:
+    name: debsig-verify
+    state: present
+
+- name: Create Slack debsig directories
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  loop:
+    - "/usr/share/debsig/keyrings/{{ package_config.external_apps.slack.signing_key_id }}"
+    - "/etc/debsig/policies/{{ package_config.external_apps.slack.signing_key_id }}"
+
+- name: Download Slack package-signing key
+  ansible.builtin.get_url:
+    url: "{{ package_config.external_apps.slack.signing_key_url }}"
+    dest: /usr/share/keyrings/slack-package-signing.gpg
+    owner: root
+    group: root
+    mode: "0644"
+  when: not ansible_check_mode
+
+- name: Inspect downloaded Slack package-signing key
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --show-keys
+      - --with-colons
+      - /usr/share/keyrings/slack-package-signing.gpg
+  register: packages_slack_downloaded_signing_key
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Validate Slack package-signing key fingerprint
+  ansible.builtin.assert:
+    that:
+      - >-
+        ('fpr:::::::::' ~ package_config.external_apps.slack.signing_key_fingerprint ~ ':')
+        in packages_slack_downloaded_signing_key.stdout
+    fail_msg: >-
+      Slack's downloaded package-signing key does not match the pinned official
+      fingerprint. Refusing to configure package verification.
+  when: not ansible_check_mode
+
+- name: Initialize Slack debsig keyring
+  ansible.builtin.copy:
+    content: ""
+    dest: >-
+      /usr/share/debsig/keyrings/{{ package_config.external_apps.slack.signing_key_id }}/debsig.gpg
+    owner: root
+    group: root
+    mode: "0644"
+    force: false
+  when: not ansible_check_mode
+
+- name: Check for pinned key in Slack debsig keyring
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --no-default-keyring
+      - --keyring
+      - >-
+        /usr/share/debsig/keyrings/{{ package_config.external_apps.slack.signing_key_id }}/debsig.gpg
+      - --list-keys
+      - "{{ package_config.external_apps.slack.signing_key_fingerprint }}"
+  register: packages_slack_debsig_key_check
+  changed_when: false
+  failed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Import Slack package-signing key into debsig keyring
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --no-default-keyring
+      - --keyring
+      - >-
+        /usr/share/debsig/keyrings/{{ package_config.external_apps.slack.signing_key_id }}/debsig.gpg
+      - --import
+      - /usr/share/keyrings/slack-package-signing.gpg
+  when:
+    - not ansible_check_mode
+    - packages_slack_debsig_key_check.rc != 0
+  changed_when: true
+
+- name: Inspect Slack debsig keyring
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --batch
+      - --no-default-keyring
+      - --keyring
+      - >-
+        /usr/share/debsig/keyrings/{{ package_config.external_apps.slack.signing_key_id }}/debsig.gpg
+      - --with-colons
+      - --list-keys
+  register: packages_slack_debsig_signing_key
+  changed_when: false
+  check_mode: false
+  when: not ansible_check_mode
+
+- name: Validate Slack debsig keyring fingerprint
+  ansible.builtin.assert:
+    that:
+      - >-
+        ('fpr:::::::::' ~ package_config.external_apps.slack.signing_key_fingerprint ~ ':')
+        in packages_slack_debsig_signing_key.stdout
+    fail_msg: "Slack's debsig keyring does not contain the pinned official key"
+  when: not ansible_check_mode
+
+- name: Configure Slack debsig verification policy
+  ansible.builtin.template:
+    src: slack.pol.j2
+    dest: >-
+      /etc/debsig/policies/{{ package_config.external_apps.slack.signing_key_id }}/slack.pol
+    owner: root
+    group: root
+    mode: "0644"
+  when: not ansible_check_mode
+
 - name: Read official Slack Linux download page
   ansible.builtin.uri:
     url: "{{ package_config.external_apps.slack.download_page }}"
@@ -90,6 +218,13 @@
         dest: "{{ packages_slack_temp_dir.path }}/slack-desktop.deb"
         mode: "0644"
 
+    - name: Verify Slack Debian package signature
+      ansible.builtin.command:
+        argv:
+          - debsig-verify
+          - "{{ packages_slack_temp_dir.path }}/slack-desktop.deb"
+      changed_when: false
+
     - name: Install Slack Debian package
       ansible.builtin.apt:
         deb: "{{ packages_slack_temp_dir.path }}/slack-desktop.deb"
@@ -104,7 +239,68 @@
         - packages_slack_temp_dir is defined
         - packages_slack_temp_dir.path is defined
 
-- name: Remove obsolete Slack Packagecloud repository
+    - name: Inspect repository created by the Slack installer
+      ansible.builtin.stat:
+        path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
+      register: packages_slack_packagecloud_repository
+      check_mode: false
+
+    - name: Disable repository created by the Slack installer
+      ansible.builtin.replace:
+        path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
+        regexp: '^(?!#)(\s*deb(?:-src)?\s+.*packagecloud\.io/slacktechnologies/slack.*)$'
+        replace: '# Disabled by ansible-debian-baseline: \1'
+      when: packages_slack_packagecloud_repository.stat.exists
+      check_mode: false
+
+    - name: Remove globally trusted key created by the Slack installer
+      ansible.builtin.file:
+        path: "{{ package_config.external_apps.slack.packagecloud_keyring }}"
+        state: absent
+      check_mode: false
+
+    - name: Inspect repository updater created by the Slack installer
+      ansible.builtin.stat:
+        path: "{{ package_config.external_apps.slack.repository_updater }}"
+      register: packages_slack_repository_updater
+      check_mode: false
+
+    - name: Disable repository updater created by the Slack installer
+      ansible.builtin.file:
+        path: "{{ package_config.external_apps.slack.repository_updater }}"
+        mode: "0644"
+      when: packages_slack_repository_updater.stat.exists
+      check_mode: false
+
+- name: Inspect Slack Packagecloud repository after package processing
+  ansible.builtin.stat:
+    path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
+  register: packages_slack_packagecloud_repository_after_processing
+  check_mode: false
+
+- name: Keep incompatible Slack Packagecloud repository disabled
+  ansible.builtin.replace:
+    path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
+    regexp: '^(?!#)(\s*deb(?:-src)?\s+.*packagecloud\.io/slacktechnologies/slack.*)$'
+    replace: '# Disabled by ansible-debian-baseline: \1'
+  when: packages_slack_packagecloud_repository_after_processing.stat.exists
+  check_mode: false
+
+- name: Keep obsolete globally trusted Slack Packagecloud key absent
   ansible.builtin.file:
-    path: "{{ package_config.external_apps.slack.obsolete_repository }}"
+    path: "{{ package_config.external_apps.slack.packagecloud_keyring }}"
     state: absent
+  check_mode: false
+
+- name: Inspect Slack Packagecloud repository updater after package processing
+  ansible.builtin.stat:
+    path: "{{ package_config.external_apps.slack.repository_updater }}"
+  register: packages_slack_repository_updater_after_processing
+  check_mode: false
+
+- name: Keep Slack Packagecloud repository updater disabled
+  ansible.builtin.file:
+    path: "{{ package_config.external_apps.slack.repository_updater }}"
+    mode: "0644"
+  when: packages_slack_repository_updater_after_processing.stat.exists
+  check_mode: false

@@ -19,25 +19,37 @@
     url: "{{ package_config.external_apps.github_cli.keyring_url }}"
     dest: /etc/apt/keyrings/githubcli-archive-keyring.gpg
     mode: "0644"
-  when:
-    - not ansible_check_mode
-    - "'gh' not in ansible_facts.packages"
+  when: not ansible_check_mode
+
+- name: Remove legacy GitHub CLI repository definition
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/github-cli.list
+    state: absent
+  when: not ansible_check_mode
 
 - name: Add GitHub CLI repository
-  ansible.builtin.apt_repository:
-    repo: "deb [arch={{ deb_architecture }} signed-by=/etc/apt/keyrings/githubcli-archive-keyring.gpg] https://cli.github.com/packages stable main"
-    filename: github-cli
+  ansible.builtin.deb822_repository:
+    name: github-cli
+    types:
+      - deb
+    uris: https://cli.github.com/packages
+    suites:
+      - stable
+    components:
+      - main
+    architectures:
+      - "{{ deb_architecture }}"
+    signed_by: /etc/apt/keyrings/githubcli-archive-keyring.gpg
     state: present
-  when:
-    - not ansible_check_mode
-    - "'gh' not in ansible_facts.packages"
+  register: packages_github_cli_repository
+  when: not ansible_check_mode
 
 - name: Update apt cache after adding GitHub CLI repository
   ansible.builtin.apt:
     update_cache: true
   when:
     - not ansible_check_mode
-    - "'gh' not in ansible_facts.packages"
+    - packages_github_cli_repository.changed or 'gh' not in ansible_facts.packages
 
 - name: Install GitHub CLI
   ansible.builtin.apt:

@@ -27,11 +27,25 @@
     state: absent
   when: not ansible_check_mode
 
+- name: Remove legacy Trivy repository definition
+  ansible.builtin.file:
+    path: /etc/apt/sources.list.d/trivy.list
+    state: absent
+  when: not ansible_check_mode
+
 - name: Add Trivy repository
-  ansible.builtin.apt_repository:
-    repo: "{{ package_config.external_apps.trivy.repo }}"
-    filename: trivy
+  ansible.builtin.deb822_repository:
+    name: trivy
+    types:
+      - deb
+    uris: "{{ package_config.external_apps.trivy.repository_url }}"
+    suites:
+      - generic
+    components:
+      - main
+    signed_by: /etc/apt/keyrings/trivy.asc
     state: present
+  register: packages_trivy_repository
   when: not ansible_check_mode
 
 - name: Update apt cache after adding Trivy repository
@@ -39,7 +53,7 @@
     update_cache: true
   when:
     - not ansible_check_mode
-    - "'trivy' not in ansible_facts.packages"
+    - packages_trivy_repository.changed or 'trivy' not in ansible_facts.packages
 
 - name: Install Trivy
   ansible.builtin.apt:

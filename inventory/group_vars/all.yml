@@ -106,7 +106,12 @@ package_config:
     slack:
       enabled: true
       download_page: "https://slack.com/downloads/instructions/linux?ddl=1&build=deb"
-      obsolete_repository: "/etc/apt/sources.list.d/slack.list"
+      packagecloud_repository: "/etc/apt/sources.list.d/slack.list"
+      packagecloud_keyring: "/etc/apt/trusted.gpg.d/slack-desktop.gpg"
+      repository_updater: "/etc/cron.daily/slack"
+      signing_key_url: "https://slack.com/gpg/slack_pubkey_20251016.gpg"
+      signing_key_fingerprint: "85C47808639FCA4657E15AB3F3DDF3571F28FFDE"
+      signing_key_id: "F3DDF3571F28FFDE"
 
     obsidian:
       enabled: true
@@ -180,4 +185,4 @@ package_config:
     trivy:
       enabled: true
       gpg_url: "https://aquasecurity.github.io/trivy-repo/deb/public.key"
-      repo: "deb [signed-by=/etc/apt/keyrings/trivy.asc] https://aquasecurity.github.io/trivy-repo/deb generic main"
+      repository_url: "https://aquasecurity.github.io/trivy-repo/deb"

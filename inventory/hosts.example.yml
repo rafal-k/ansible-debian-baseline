@@ -1,7 +1,7 @@
 ---
 # Ansible Inventory Example
 # Copy this file to hosts.yml and edit to match your actual machines:
-#   cp inventory/hosts.yml.example inventory/hosts.yml
+#   cp inventory/hosts.example.yml inventory/hosts.yml
 # Then edit hosts.yml with your real hosts (it's gitignored)
 
 all:

@@ -16,7 +16,7 @@ facts or using Ansible's Debian modules.
 ## Configure inventory
 
 ```bash
-cp inventory/hosts.yml.example inventory/hosts.yml
+cp inventory/hosts.example.yml inventory/hosts.yml
 ```
 
 Edit the private inventory and set both the SSH login and intended desktop account where appropriate:
