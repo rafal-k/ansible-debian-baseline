@@ -3,7 +3,7 @@
 # rolling Linux download page.
 
 - name: Require a Slack-supported Debian architecture
-  assert:
+  ansible.builtin.assert:
     that:
       - deb_architecture == 'amd64'
     fail_msg: >-
@@ -11,100 +11,100 @@
       Slack or provide an official package source for {{ deb_architecture }}.
 
 - name: Read official Slack Linux download page
-  uri:
+  ansible.builtin.uri:
     url: "{{ package_config.external_apps.slack.download_page }}"
     return_content: true
     status_code: 200
-  register: slack_download_page
+  register: packages_slack_download_page
   changed_when: false
   check_mode: false
 
 - name: Select advertised Slack Debian package
-  set_fact:
-    slack_download_url: >-
+  ansible.builtin.set_fact:
+    packages_slack_download_url: >-
       {{
-        slack_download_page.content |
+        packages_slack_download_page.content |
         regex_search('https://downloads\.slack-edge\.com/[^"<> ]+\.deb') |
         default('', true) |
         replace('&amp;', '&')
       }}
 
 - name: Validate advertised Slack package URL
-  assert:
+  ansible.builtin.assert:
     that:
-      - slack_download_url is match('^https://downloads\.slack-edge\.com/')
-      - slack_download_url is search('/slack-desktop-[0-9.]+-amd64\.deb$')
+      - packages_slack_download_url is match('^https://downloads\.slack-edge\.com/')
+      - packages_slack_download_url is search('/slack-desktop-[0-9.]+-amd64\.deb$')
     fail_msg: >-
       Slack's download page did not advertise the expected official amd64
       Debian package. Review the page before changing the URL validation.
 
 - name: Read advertised Slack version
-  set_fact:
-    slack_available_version: "{{ slack_download_url.split('/')[-2] }}"
+  ansible.builtin.set_fact:
+    packages_slack_available_version: "{{ packages_slack_download_url.split('/')[-2] }}"
 
 - name: Read installed Slack version
-  command:
+  ansible.builtin.command:
     argv:
       - dpkg-query
       - -W
-      - '-f=${Version}'
+      - "-f=${Version}"
       - slack-desktop
-  register: installed_slack_version
+  register: packages_installed_slack_version
   changed_when: false
   failed_when: false
   check_mode: false
 
 - name: Determine whether Slack installation is required
-  set_fact:
-    slack_install_required: >-
+  ansible.builtin.set_fact:
+    packages_slack_install_required: >-
       {{
-        installed_slack_version.rc != 0 or
-        (installed_slack_version.stdout | trim) !=
-          (slack_available_version | trim)
+        packages_installed_slack_version.rc != 0 or
+        (packages_installed_slack_version.stdout | trim) !=
+          (packages_slack_available_version | trim)
       }}
 
 - name: Preview latest Slack installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
-      Would install Slack {{ slack_available_version }} from the Debian package
+      Would install Slack {{ packages_slack_available_version }} from the Debian package
       advertised by Slack's official Linux download page.
   changed_when: true
   when:
     - ansible_check_mode
-    - slack_install_required | bool
+    - packages_slack_install_required | bool
 
 - name: Install latest official Slack Debian package
   when:
     - not ansible_check_mode
-    - slack_install_required | bool
+    - packages_slack_install_required | bool
   block:
     - name: Create temporary directory for Slack
-      tempfile:
+      ansible.builtin.tempfile:
         state: directory
         suffix: slack
-      register: slack_temp_dir
+      register: packages_slack_temp_dir
 
     - name: Download advertised Slack Debian package
-      get_url:
-        url: "{{ slack_download_url }}"
-        dest: "{{ slack_temp_dir.path }}/slack-desktop.deb"
-        mode: '0644'
+      ansible.builtin.get_url:
+        url: "{{ packages_slack_download_url }}"
+        dest: "{{ packages_slack_temp_dir.path }}/slack-desktop.deb"
+        mode: "0644"
 
     - name: Install Slack Debian package
-      apt:
-        deb: "{{ slack_temp_dir.path }}/slack-desktop.deb"
+      ansible.builtin.apt:
+        deb: "{{ packages_slack_temp_dir.path }}/slack-desktop.deb"
         state: present
 
   always:
     - name: Remove temporary Slack files
-      file:
-        path: "{{ slack_temp_dir.path }}"
+      ansible.builtin.file:
+        path: "{{ packages_slack_temp_dir.path }}"
         state: absent
       when:
-        - slack_temp_dir is defined
-        - slack_temp_dir.path is defined
+        - packages_slack_temp_dir is defined
+        - packages_slack_temp_dir.path is defined
 
 - name: Remove obsolete Slack Packagecloud repository
-  file:
+  ansible.builtin.file:
     path: "{{ package_config.external_apps.slack.obsolete_repository }}"
     state: absent

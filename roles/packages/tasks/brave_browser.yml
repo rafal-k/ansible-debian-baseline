@@ -2,11 +2,11 @@
 # Brave Browser installation
 
 - name: Check if Brave Browser is already installed
-  package_facts:
+  ansible.builtin.package_facts:
     manager: apt
 
 - name: Preview Brave Browser installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Would add Brave's official Debian repository and install brave-browser.
   changed_when: true
@@ -15,32 +15,32 @@
     - "'brave-browser' not in ansible_facts.packages"
 
 - name: Download Brave Browser keyring
-  get_url:
+  ansible.builtin.get_url:
     url: "{{ package_config.external_apps.brave_browser.keyring_url }}"
     dest: /usr/share/keyrings/brave-browser-archive-keyring.gpg
-    mode: '0644'
+    mode: "0644"
   when:
     - not ansible_check_mode
     - "'brave-browser' not in ansible_facts.packages"
 
 - name: Download Brave Browser sources
-  get_url:
+  ansible.builtin.get_url:
     url: "{{ package_config.external_apps.brave_browser.sources_url }}"
     dest: /etc/apt/sources.list.d/brave-browser-release.sources
-    mode: '0644'
+    mode: "0644"
   when:
     - not ansible_check_mode
     - "'brave-browser' not in ansible_facts.packages"
 
 - name: Update apt cache after adding Brave repository
-  apt:
-    update_cache: yes
+  ansible.builtin.apt:
+    update_cache: true
   when:
     - not ansible_check_mode
     - "'brave-browser' not in ansible_facts.packages"
 
 - name: Install Brave Browser
-  apt:
+  ansible.builtin.apt:
     name: brave-browser
     state: present
   when:

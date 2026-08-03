@@ -2,7 +2,7 @@
 # Install a checksum-verified Neovim AppImage and expose it on PATH.
 
 - name: Require a Neovim AppImage-supported architecture
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['architecture'] == 'x86_64'
     fail_msg: >-
@@ -10,36 +10,36 @@
       define a verified AppImage for {{ ansible_facts['architecture'] }}.
 
 - name: Validate Neovim checksum
-  assert:
+  ansible.builtin.assert:
     that:
       - package_config.external_apps.neovim.checksum is match('^sha256:[0-9a-fA-F]{64}$')
     fail_msg: "Neovim requires a valid SHA-256 checksum"
 
 - name: Create Neovim installation directory
-  file:
+  ansible.builtin.file:
     path: "{{ package_config.external_apps.neovim.install_path }}"
     state: directory
-    mode: '0755'
+    mode: "0755"
     owner: root
     group: root
 
 - name: Inspect installed Neovim AppImage
-  stat:
+  ansible.builtin.stat:
     path: "{{ package_config.external_apps.neovim.install_path }}/{{ package_config.external_apps.neovim.filename }}"
     checksum_algorithm: sha256
-  register: installed_neovim_appimage
+  register: packages_installed_neovim_appimage
 
 - name: Determine whether Neovim installation is required
-  set_fact:
-    neovim_install_required: >-
+  ansible.builtin.set_fact:
+    packages_neovim_install_required: >-
       {{
-        not installed_neovim_appimage.stat.exists or
-        installed_neovim_appimage.stat.checksum | default('') !=
+        not packages_installed_neovim_appimage.stat.exists or
+        packages_installed_neovim_appimage.stat.checksum | default('') !=
           package_config.external_apps.neovim.checksum.split(':', 1)[1]
       }}
 
 - name: Preview checksum-verified Neovim installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Would download the Neovim AppImage, verify
       {{ package_config.external_apps.neovim.checksum }}, and expose it at
@@ -47,22 +47,22 @@
   changed_when: true
   when:
     - ansible_check_mode
-    - neovim_install_required | bool
+    - packages_neovim_install_required | bool
 
 - name: Download and verify Neovim AppImage
-  get_url:
+  ansible.builtin.get_url:
     url: "{{ package_config.external_apps.neovim.url }}"
     dest: "{{ package_config.external_apps.neovim.install_path }}/{{ package_config.external_apps.neovim.filename }}"
     checksum: "{{ package_config.external_apps.neovim.checksum }}"
-    mode: '0755'
+    mode: "0755"
     owner: root
     group: root
   when:
     - not ansible_check_mode
-    - neovim_install_required | bool
+    - packages_neovim_install_required | bool
 
 - name: Expose Neovim on the system PATH
-  file:
+  ansible.builtin.file:
     src: "{{ package_config.external_apps.neovim.install_path }}/{{ package_config.external_apps.neovim.filename }}"
     dest: "{{ package_config.external_apps.neovim.command_path }}"
     state: link

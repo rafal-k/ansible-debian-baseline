@@ -2,7 +2,7 @@
 # Package installation tasks
 
 - name: Pre-seed wireshark debconf for non-root capture
-  debconf:
+  ansible.builtin.debconf:
     name: wireshark-common
     question: wireshark-common/install-setuid
     value: "true"
@@ -10,7 +10,7 @@
   tags: [packages, common_tools]
 
 - name: Install common tools from repository
-  apt:
+  ansible.builtin.apt:
     name: "{{ package_config.common_tools }}"
     state: present
   environment:
@@ -18,21 +18,21 @@
   tags: [packages, common_tools]
 
 - name: Check whether the wireshark group exists
-  command:
+  ansible.builtin.command:
     argv:
       - getent
       - group
       - wireshark
-  register: wireshark_group
+  register: packages_wireshark_group
   changed_when: false
   failed_when: false
   check_mode: false
   tags: [packages, common_tools]
 
 - name: Require wireshark group after package installation
-  assert:
+  ansible.builtin.assert:
     that:
-      - wireshark_group.rc == 0
+      - packages_wireshark_group.rc == 0
     fail_msg: >-
       The wireshark package was installed but did not create its expected
       group. Verify wireshark-common package configuration on the target.
@@ -40,84 +40,84 @@
   tags: [packages, common_tools]
 
 - name: Add user to wireshark group for non-root capture
-  user:
+  ansible.builtin.user:
     name: "{{ target_user }}"
     groups: wireshark
-    append: yes
-  when: wireshark_group.rc == 0
+    append: true
+  when: packages_wireshark_group.rc == 0
   tags: [packages, common_tools]
 
 - name: Install Ansible via pipx
-  import_tasks: ansible.yml
+  ansible.builtin.import_tasks: ansible.yml
   when: package_config.external_apps.ansible.enabled | default(true)
   tags: [packages, ansible]
 
 - name: Install Oh My Zsh
-  import_tasks: oh_my_zsh.yml
+  ansible.builtin.import_tasks: oh_my_zsh.yml
   when: package_config.external_apps.oh_my_zsh.enabled | default(true)
   tags: [packages, oh_my_zsh]
 
 - name: Install Brave Browser
-  import_tasks: brave_browser.yml
+  ansible.builtin.import_tasks: brave_browser.yml
   when: package_config.external_apps.brave_browser.enabled | default(true)
   tags: [packages, brave_browser]
 
 - name: Install Librewolf Browser
-  import_tasks: librewolf_browser.yml
+  ansible.builtin.import_tasks: librewolf_browser.yml
   when: package_config.external_apps.librewolf_browser.enabled | default(true)
   tags: [packages, librewolf_browser]
 
 - name: Install Slack
-  import_tasks: slack.yml
+  ansible.builtin.import_tasks: slack.yml
   when: package_config.external_apps.slack.enabled | default(true)
   tags: [packages, slack]
 
 - name: Install Obsidian
-  import_tasks: obsidian.yml
+  ansible.builtin.import_tasks: obsidian.yml
   when: package_config.external_apps.obsidian.enabled | default(true)
   tags: [packages, obsidian]
 
 - name: Install Neovim AppImage
-  import_tasks: neovim.yml
+  ansible.builtin.import_tasks: neovim.yml
   when: package_config.external_apps.neovim.enabled | default(true)
   tags: [packages, neovim]
 
 - name: Install Postman
-  import_tasks: postman.yml
+  ansible.builtin.import_tasks: postman.yml
   when: package_config.external_apps.postman.enabled | default(true)
   tags: [packages, postman]
 
 - name: Install OWASP ZAP
-  import_tasks: zap.yml
+  ansible.builtin.import_tasks: zap.yml
   when: package_config.external_apps.zap.enabled | default(true)
   tags: [packages, zap]
 
 - name: Install Caido
-  import_tasks: caido.yml
+  ansible.builtin.import_tasks: caido.yml
   when: package_config.external_apps.caido.enabled | default(true)
   tags: [packages, caido]
 
 - name: Install Burp Suite
-  import_tasks: burp_suite.yml
+  ansible.builtin.import_tasks: burp_suite.yml
   when: package_config.external_apps.burp_suite.enabled | default(true)
   tags: [packages, burp_suite]
 
 - name: Install Tor Browser
-  import_tasks: tor_browser.yml
+  ansible.builtin.import_tasks: tor_browser.yml
   when: package_config.external_apps.tor_browser.enabled | default(true)
   tags: [packages, tor_browser]
 
 - name: Install Docker
-  import_tasks: docker.yml
+  ansible.builtin.import_tasks: docker.yml
   when: package_config.external_apps.docker.enabled | default(true)
   tags: [packages, docker]
 
 - name: Install GitHub CLI
-  import_tasks: github_cli.yml
+  ansible.builtin.import_tasks: github_cli.yml
   when: package_config.external_apps.github_cli.enabled | default(true)
   tags: [packages, github_cli]
 
 - name: Install Trivy
-  import_tasks: trivy.yml
+  ansible.builtin.import_tasks: trivy.yml
   when: package_config.external_apps.trivy.enabled | default(true)
   tags: [packages, trivy]

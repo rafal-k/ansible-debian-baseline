@@ -3,28 +3,28 @@
 
 - name: Apply Ansible Debian Baseline
   hosts: all
-  become: yes
-  gather_facts: no
+  become: true
+  gather_facts: false
 
   vars_prompt:
     - name: confirm_packages
       prompt: "Install/update system packages? (yes/no)"
       default: "yes"
-      private: no
+      private: false
 
     - name: confirm_dns
       prompt: "Configure managed DNS? (yes/no)"
       default: "no"
-      private: no
+      private: false
 
   pre_tasks:
     - name: Display target hosts
-      debug:
+      ansible.builtin.debug:
         msg: "Configuring host: {{ inventory_hostname }} ({{ ansible_host | default('localhost') }})"
       tags: always
 
     - name: Display execution plan
-      debug:
+      ansible.builtin.debug:
         msg:
           - "Execution plan:"
           - "  - Install packages: {{ 'Yes' if confirm_packages == 'yes' else 'No' }}"
@@ -48,7 +48,7 @@
 
   post_tasks:
     - name: Display completion summary
-      debug:
+      ansible.builtin.debug:
         msg:
           - "Ansible Debian Baseline applied successfully to {{ inventory_hostname }}"
           - "Installed packages: {{ 'Yes' if confirm_packages == 'yes' else 'No' }}"
@@ -57,7 +57,7 @@
       tags: always
 
     - name: Remind user about next steps
-      debug:
+      ansible.builtin.debug:
         msg:
           - "Configuration complete! Consider these next steps:"
           - "1. Verify DNS configuration: cat /etc/resolv.conf"

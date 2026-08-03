@@ -3,7 +3,7 @@
 # The package provides the application launcher and icon system-wide.
 
 - name: Require a Caido-supported Debian architecture
-  assert:
+  ansible.builtin.assert:
     that:
       - deb_architecture == 'amd64'
     fail_msg: >-
@@ -11,18 +11,18 @@
       or define a verified official package for {{ deb_architecture }}.
 
 - name: Validate Caido checksum
-  assert:
+  ansible.builtin.assert:
     that:
       - package_config.external_apps.caido.checksum is match('^sha256:[0-9a-fA-F]{64}$')
     fail_msg: "Caido requires a valid SHA-256 checksum"
 
 - name: Read installed package facts for Caido
-  package_facts:
+  ansible.builtin.package_facts:
     manager: apt
 
 - name: Determine whether Caido installation is required
-  set_fact:
-    caido_install_required: >-
+  ansible.builtin.set_fact:
+    packages_caido_install_required: >-
       {{
         'caido' not in ansible_facts.packages or
         ansible_facts.packages['caido'][0].version !=
@@ -30,7 +30,7 @@
       }}
 
 - name: Preview verified Caido installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Would install Caido {{ package_config.external_apps.caido.version }}
       from its checksum-verified official Debian package. The package supplies
@@ -38,36 +38,36 @@
   changed_when: true
   when:
     - ansible_check_mode
-    - caido_install_required | bool
+    - packages_caido_install_required | bool
 
 - name: Install verified Caido Debian package
   when:
     - not ansible_check_mode
-    - caido_install_required | bool
+    - packages_caido_install_required | bool
   block:
     - name: Create temporary directory for Caido
-      tempfile:
+      ansible.builtin.tempfile:
         state: directory
         suffix: caido
-      register: caido_temp_dir
+      register: packages_caido_temp_dir
 
     - name: Download and verify Caido Debian package
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.caido.url }}"
-        dest: "{{ caido_temp_dir.path }}/caido.deb"
+        dest: "{{ packages_caido_temp_dir.path }}/caido.deb"
         checksum: "{{ package_config.external_apps.caido.checksum }}"
-        mode: '0644'
+        mode: "0644"
 
     - name: Install Caido Debian package
-      apt:
-        deb: "{{ caido_temp_dir.path }}/caido.deb"
+      ansible.builtin.apt:
+        deb: "{{ packages_caido_temp_dir.path }}/caido.deb"
         state: present
 
   always:
     - name: Remove temporary Caido files
-      file:
-        path: "{{ caido_temp_dir.path }}"
+      ansible.builtin.file:
+        path: "{{ packages_caido_temp_dir.path }}"
         state: absent
       when:
-        - caido_temp_dir is defined
-        - caido_temp_dir.path is defined
+        - packages_caido_temp_dir is defined
+        - packages_caido_temp_dir.path is defined

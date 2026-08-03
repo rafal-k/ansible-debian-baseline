@@ -2,7 +2,7 @@
 # Install a pinned Obsidian Debian package verified with its published digest.
 
 - name: Require an Obsidian-supported Debian architecture
-  assert:
+  ansible.builtin.assert:
     that:
       - deb_architecture == 'amd64'
     fail_msg: >-
@@ -10,12 +10,12 @@
       or define a verified package for {{ deb_architecture }}.
 
 - name: Read installed package facts for Obsidian
-  package_facts:
+  ansible.builtin.package_facts:
     manager: apt
 
 - name: Determine whether Obsidian installation is required
-  set_fact:
-    obsidian_install_required: >-
+  ansible.builtin.set_fact:
+    packages_obsidian_install_required: >-
       {{
         'obsidian' not in ansible_facts.packages or
         ansible_facts.packages['obsidian'][0].version !=
@@ -23,43 +23,43 @@
       }}
 
 - name: Preview verified Obsidian installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Would install Obsidian {{ package_config.external_apps.obsidian.version }}
       from its checksum-verified Debian package.
   changed_when: true
   when:
     - ansible_check_mode
-    - obsidian_install_required | bool
+    - packages_obsidian_install_required | bool
 
 - name: Install verified Obsidian Debian package
   when:
     - not ansible_check_mode
-    - obsidian_install_required | bool
+    - packages_obsidian_install_required | bool
   block:
     - name: Create temporary directory for Obsidian
-      tempfile:
+      ansible.builtin.tempfile:
         state: directory
         suffix: obsidian
-      register: obsidian_temp_dir
+      register: packages_obsidian_temp_dir
 
     - name: Download and verify Obsidian Debian package
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.obsidian.url }}"
-        dest: "{{ obsidian_temp_dir.path }}/obsidian.deb"
+        dest: "{{ packages_obsidian_temp_dir.path }}/obsidian.deb"
         checksum: "{{ package_config.external_apps.obsidian.checksum }}"
-        mode: '0644'
+        mode: "0644"
 
     - name: Install Obsidian Debian package
-      apt:
-        deb: "{{ obsidian_temp_dir.path }}/obsidian.deb"
+      ansible.builtin.apt:
+        deb: "{{ packages_obsidian_temp_dir.path }}/obsidian.deb"
         state: present
 
   always:
     - name: Remove temporary Obsidian files
-      file:
-        path: "{{ obsidian_temp_dir.path }}"
+      ansible.builtin.file:
+        path: "{{ packages_obsidian_temp_dir.path }}"
         state: absent
       when:
-        - obsidian_temp_dir is defined
-        - obsidian_temp_dir.path is defined
+        - packages_obsidian_temp_dir is defined
+        - packages_obsidian_temp_dir.path is defined

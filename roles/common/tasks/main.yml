@@ -2,7 +2,7 @@
 # Common tasks for all hosts
 
 - name: Check if running on supported OS
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['os_family'] == "Debian"
     fail_msg: "This playbook only supports Debian/Ubuntu systems"
@@ -12,53 +12,69 @@
   tags: always
 
 - name: Validate target user
-  getent:
+  ansible.builtin.getent:
     database: passwd
     key: "{{ target_user }}"
   tags: always
 
 - name: Set target user home directory
-  set_fact:
-    target_home: "{{ ansible_facts.getent_passwd[target_user][4] }}"
+  ansible.builtin.set_fact:
+    common_target_home: "{{ ansible_facts.getent_passwd[target_user][4] }}"
   tags: always
 
 - name: Check internet connectivity
-  command: ping -c 1 -W 2 google.com
+  ansible.builtin.command: ping -c 1 -W 2 google.com
   changed_when: false
   failed_when: false
-  register: internet_check
+  register: common_internet_check
   tags: always
 
 - name: Warn if no internet connectivity
-  debug:
+  ansible.builtin.debug:
     msg: "WARNING: No internet connectivity detected. Some tasks may fail."
-  when: internet_check.rc != 0
+  when: common_internet_check.rc != 0
   tags: always
 
 - name: Remove obsolete Slack repository before apt operations
-  file:
+  ansible.builtin.file:
     path: "{{ package_config.external_apps.slack.obsolete_repository }}"
     state: absent
   check_mode: false
   when: package_config.external_apps.slack is defined
   tags: always
 
+- name: Inspect legacy Trivy repository configuration
+  ansible.builtin.stat:
+    path: /etc/apt/sources.list.d/trivy.list
+  register: common_trivy_repository_file
+  check_mode: false
+  tags: always
+
+- name: Remove legacy Trivy repository entry before apt operations
+  ansible.builtin.lineinfile:
+    path: /etc/apt/sources.list.d/trivy.list
+    regexp: "^deb .*signed-by=/etc/apt/keyrings/trivy\\.gpg.*aquasecurity\\.github\\.io/trivy-repo/deb"
+    state: absent
+  check_mode: false
+  when: common_trivy_repository_file.stat.exists
+  tags: always
+
 - name: Update apt cache
-  apt:
-    update_cache: yes
+  ansible.builtin.apt:
+    update_cache: true
     cache_valid_time: 3600
   tags: always
 
 - name: Perform system upgrade
-  apt:
+  ansible.builtin.apt:
     upgrade: dist
-    autoremove: yes
-    autoclean: yes
+    autoremove: true
+    autoclean: true
   when: system_update | default(false)
   tags: system_update
 
 - name: Install essential packages
-  apt:
+  ansible.builtin.apt:
     name:
       - curl
       - wget

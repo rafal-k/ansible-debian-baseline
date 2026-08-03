@@ -4,7 +4,7 @@
 # Professional, activates the edition when Burp Suite is first launched.
 
 - name: Require a Burp Suite-supported architecture
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['architecture'] == 'x86_64'
     fail_msg: >-
@@ -13,33 +13,33 @@
       {{ ansible_facts['architecture'] }}.
 
 - name: Validate Burp Suite checksum
-  assert:
+  ansible.builtin.assert:
     that:
       - package_config.external_apps.burp_suite.checksum is match('^sha256:[0-9a-fA-F]{64}$')
     fail_msg: "Burp Suite requires a valid SHA-256 checksum"
 
 - name: Inspect installed Burp Suite executable
-  stat:
+  ansible.builtin.stat:
     path: "{{ package_config.external_apps.burp_suite.executable }}"
-  register: installed_burp_suite
+  register: packages_installed_burp_suite
 
 - name: Read installed Burp Suite version marker
-  slurp:
+  ansible.builtin.slurp:
     src: "{{ package_config.external_apps.burp_suite.install_path }}/.ansible-version"
-  register: installed_burp_suite_version_file
+  register: packages_installed_burp_suite_version_file
   failed_when: false
 
 - name: Determine whether Burp Suite installation is required
-  set_fact:
-    burp_suite_install_required: >-
+  ansible.builtin.set_fact:
+    packages_burp_suite_install_required: >-
       {{
-        not installed_burp_suite.stat.exists or
-        installed_burp_suite_version_file.content | default('') | b64decode | trim !=
+        not packages_installed_burp_suite.stat.exists or
+        packages_installed_burp_suite_version_file.content | default('') | b64decode | trim !=
           package_config.external_apps.burp_suite.version
       }}
 
 - name: Preview checksum-verified Burp Suite installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Would install the unified Burp Suite
       {{ package_config.external_apps.burp_suite.version }} application under
@@ -49,75 +49,76 @@
   changed_when: true
   when:
     - ansible_check_mode
-    - burp_suite_install_required | bool
+    - packages_burp_suite_install_required | bool
 
 - name: Install verified Burp Suite
   when:
     - not ansible_check_mode
-    - burp_suite_install_required | bool
+    - packages_burp_suite_install_required | bool
   block:
     - name: Create temporary directory for Burp Suite
-      tempfile:
+      ansible.builtin.tempfile:
         state: directory
         suffix: burp-suite
-      register: burp_suite_temp_dir
+      register: packages_burp_suite_temp_dir
 
     - name: Download and verify Burp Suite installer
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.burp_suite.url }}"
-        dest: "{{ burp_suite_temp_dir.path }}/burpsuite-installer.sh"
+        dest: "{{ packages_burp_suite_temp_dir.path }}/burpsuite-installer.sh"
         checksum: "{{ package_config.external_apps.burp_suite.checksum }}"
-        mode: '0755'
+        mode: "0755"
 
     - name: Create unattended Burp Suite installer response
-      template:
+      ansible.builtin.template:
         src: burp-suite-response.varfile.j2
-        dest: "{{ burp_suite_temp_dir.path }}/response.varfile"
-        mode: '0600'
+        dest: "{{ packages_burp_suite_temp_dir.path }}/response.varfile"
+        mode: "0600"
 
     - name: Run unattended Burp Suite installer
-      command:
+      ansible.builtin.command:
         argv:
-          - "{{ burp_suite_temp_dir.path }}/burpsuite-installer.sh"
+          - "{{ packages_burp_suite_temp_dir.path }}/burpsuite-installer.sh"
           - -q
           - -overwrite
           - -varfile
-          - "{{ burp_suite_temp_dir.path }}/response.varfile"
+          - "{{ packages_burp_suite_temp_dir.path }}/response.varfile"
+      changed_when: true
 
     - name: Record installed Burp Suite version
-      copy:
+      ansible.builtin.copy:
         content: "{{ package_config.external_apps.burp_suite.version }}\n"
         dest: "{{ package_config.external_apps.burp_suite.install_path }}/.ansible-version"
-        mode: '0644'
+        mode: "0644"
         owner: root
         group: root
 
   always:
     - name: Remove temporary Burp Suite files
-      file:
-        path: "{{ burp_suite_temp_dir.path }}"
+      ansible.builtin.file:
+        path: "{{ packages_burp_suite_temp_dir.path }}"
         state: absent
       when:
-        - burp_suite_temp_dir is defined
-        - burp_suite_temp_dir.path is defined
+        - packages_burp_suite_temp_dir is defined
+        - packages_burp_suite_temp_dir.path is defined
 
 - name: Inspect installed Burp Suite icon
-  stat:
+  ansible.builtin.stat:
     path: "{{ package_config.external_apps.burp_suite.icon }}"
-  register: installed_burp_suite_icon
+  register: packages_installed_burp_suite_icon
   when: not ansible_check_mode
 
 - name: Require bundled Burp Suite icon
-  assert:
+  ansible.builtin.assert:
     that:
-      - installed_burp_suite_icon.stat.exists
+      - packages_installed_burp_suite_icon.stat.exists
     fail_msg: >-
       The installed Burp Suite application does not contain its expected icon
       at {{ package_config.external_apps.burp_suite.icon }}.
   when: not ansible_check_mode
 
 - name: Expose Burp Suite on the system PATH
-  file:
+  ansible.builtin.file:
     src: "{{ package_config.external_apps.burp_suite.executable }}"
     dest: "{{ package_config.external_apps.burp_suite.command_path }}"
     state: link
@@ -125,16 +126,16 @@
   when: not ansible_check_mode
 
 - name: Install Burp Suite desktop launcher
-  template:
+  ansible.builtin.template:
     src: burp-suite.desktop.j2
     dest: "{{ package_config.external_apps.burp_suite.launcher }}"
-    mode: '0644'
+    mode: "0644"
     owner: root
     group: root
   when: not ansible_check_mode
 
 - name: Explain Burp Suite edition selection
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Burp Suite uses a unified installation. Launch Burp Suite as
       {{ target_user }} and select Community or Professional; Professional

@@ -4,7 +4,6 @@ name: Validate
 on:
   push:
   pull_request:
-
 permissions:
   contents: read
 
@@ -15,8 +14,11 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Install Ansible
-        run: python3 -m pip install ansible-core
+      - name: Install validation dependencies
+        run: python3 -m pip install ansible-core ansible-lint
+
+      - name: Lint Ansible content
+        run: ansible-lint
 
       - name: Check playbook syntax
         run: |

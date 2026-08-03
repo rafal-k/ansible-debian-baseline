@@ -2,33 +2,33 @@
 # Install Oh My Zsh unattended for the configured desktop user.
 
 - name: Inspect Oh My Zsh installation
-  stat:
-    path: "{{ target_home }}/.oh-my-zsh"
-  register: oh_my_zsh_installed
+  ansible.builtin.stat:
+    path: "{{ common_target_home }}/.oh-my-zsh"
+  register: packages_oh_my_zsh_installed
 
 - name: Preview Oh My Zsh installation
-  debug:
+  ansible.builtin.debug:
     msg: "Would install Oh My Zsh for {{ target_user }} and set zsh as its shell."
   changed_when: true
   when:
     - ansible_check_mode
-    - not oh_my_zsh_installed.stat.exists
+    - not packages_oh_my_zsh_installed.stat.exists
 
 - name: Install Oh My Zsh for target user
   when:
     - not ansible_check_mode
-    - not oh_my_zsh_installed.stat.exists
+    - not packages_oh_my_zsh_installed.stat.exists
   block:
     - name: Download Oh My Zsh installation script
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.oh_my_zsh.url }}"
         dest: "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
-        mode: '0755'
+        mode: "0755"
         owner: "{{ target_user }}"
         group: "{{ target_user }}"
 
     - name: Run Oh My Zsh unattended installer
-      command:
+      ansible.builtin.command:
         argv:
           - sh
           - "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
@@ -36,20 +36,21 @@
       become: true
       become_user: "{{ target_user }}"
       environment:
-        HOME: "{{ target_home }}"
-        RUNZSH: 'no'
-        CHSH: 'no'
+        HOME: "{{ common_target_home }}"
+        RUNZSH: "no"
+        CHSH: "no"
+      changed_when: true
 
   always:
     - name: Remove Oh My Zsh installation script
-      file:
+      ansible.builtin.file:
         path: "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
         state: absent
 
 - name: Set zsh as default shell for target user
-  user:
+  ansible.builtin.user:
     name: "{{ target_user }}"
     shell: /bin/zsh
   when:
     - not ansible_check_mode
-    - not oh_my_zsh_installed.stat.exists
+    - not packages_oh_my_zsh_installed.stat.exists

@@ -2,69 +2,69 @@
 # NetworkManager owns network connections; systemd-resolved is the resolver.
 
 - name: Require NetworkManager
-  command: nmcli --version
-  register: nmcli_version
+  ansible.builtin.command: nmcli --version
+  register: dns_config_nmcli_version
   changed_when: false
   check_mode: false
 
 - name: Select default-route interface
-  set_fact:
-    dns_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
+  ansible.builtin.set_fact:
+    dns_config_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
   when: dns_config.connection_name | length == 0
 
 - name: Read active connection on default-route interface
-  command:
+  ansible.builtin.command:
     argv:
       - nmcli
       - --get-values
       - GENERAL.CONNECTION
       - device
       - show
-      - "{{ dns_interface }}"
-  register: detected_dns_connection
+      - "{{ dns_config_interface }}"
+  register: dns_config_detected_connection
   changed_when: false
   check_mode: false
   when: dns_config.connection_name | length == 0
 
 - name: Select managed connection
-  set_fact:
-    dns_connection: >-
+  ansible.builtin.set_fact:
+    dns_config_connection: >-
       {{ dns_config.connection_name if dns_config.connection_name | length > 0
-         else detected_dns_connection.stdout | trim }}
+         else dns_config_detected_connection.stdout | trim }}
 
 - name: Validate managed connection
-  assert:
+  ansible.builtin.assert:
     that:
-      - dns_connection | length > 0
-      - dns_connection != '--'
+      - dns_config_connection | length > 0
+      - dns_config_connection != '--'
     fail_msg: "Could not identify an active NetworkManager connection"
 
 - name: Read device used by managed connection
-  command:
+  ansible.builtin.command:
     argv:
       - nmcli
       - --get-values
       - GENERAL.DEVICES
       - connection
       - show
-      - "{{ dns_connection }}"
-  register: managed_connection_devices
+      - "{{ dns_config_connection }}"
+  register: dns_config_managed_connection_devices
   changed_when: false
   check_mode: false
 
 - name: Select managed network device
-  set_fact:
-    dns_interface: "{{ (managed_connection_devices.stdout | trim).split(',')[0] }}"
+  ansible.builtin.set_fact:
+    dns_config_interface: "{{ (dns_config_managed_connection_devices.stdout | trim).split(',')[0] }}"
 
 - name: Validate managed network device
-  assert:
+  ansible.builtin.assert:
     that:
-      - dns_interface | length > 0
-      - dns_interface != '--'
+      - dns_config_interface | length > 0
+      - dns_config_interface != '--'
     fail_msg: "The selected NetworkManager connection is not active on a device"
 
 - name: Read current NetworkManager DNS properties
-  command:
+  ansible.builtin.command:
     argv:
       - nmcli
       - --escape
@@ -73,136 +73,136 @@
       - ipv4.dns,ipv4.ignore-auto-dns,ipv6.dns,ipv6.ignore-auto-dns,connection.dns-over-tls
       - connection
       - show
-      - "{{ dns_connection }}"
-  register: original_nm_dns
+      - "{{ dns_config_connection }}"
+  register: dns_config_original_nm_dns
   changed_when: false
   check_mode: false
 
 - name: Parse current NetworkManager DNS properties
-  set_fact:
-    original_nm_dns_values: "{{ original_nm_dns.stdout_lines }}"
+  ansible.builtin.set_fact:
+    dns_config_original_nm_dns_values: "{{ dns_config_original_nm_dns.stdout_lines }}"
 
 - name: Ensure all NetworkManager DNS properties were returned
-  assert:
+  ansible.builtin.assert:
     that:
-      - original_nm_dns_values | length == 5
+      - dns_config_original_nm_dns_values | length == 5
     fail_msg: "The installed NetworkManager does not expose the required DNS properties"
 
 - name: Determine whether connection DNS properties need changes
-  set_fact:
-    managed_nm_dns_needed: >-
+  ansible.builtin.set_fact:
+    dns_config_managed_nm_dns_needed: >-
       {{
-        (original_nm_dns_values[0] | regex_replace('\\s+', '')) !=
+        (dns_config_original_nm_dns_values[0] | regex_replace('\\s+', '')) !=
           (dns_config.ipv4_servers | join(',')) or
-        (original_nm_dns_values[1] | lower | regex_search('^yes')) != 'yes' or
-        (original_nm_dns_values[2] | regex_replace('\\s+', '')) !=
+        (dns_config_original_nm_dns_values[1] | lower | regex_search('^yes')) != 'yes' or
+        (dns_config_original_nm_dns_values[2] | regex_replace('\\s+', '')) !=
           (dns_config.ipv6_servers | join(',')) or
-        (original_nm_dns_values[3] | lower | regex_search('^yes')) != 'yes' or
-        (original_nm_dns_values[4] | regex_search('^-?[0-9]+') | default('')) !=
+        (dns_config_original_nm_dns_values[3] | lower | regex_search('^yes')) != 'yes' or
+        (dns_config_original_nm_dns_values[4] | regex_search('^-?[0-9]+') | default('')) !=
           ({'plain': '0', 'opportunistic': '1', 'strict': '2'}[dns_mode])
       }}
 
 - name: Inspect resolver configuration files
-  stat:
+  ansible.builtin.stat:
     path: "{{ item }}"
     follow: false
   loop:
     - /etc/systemd/resolved.conf
     - /etc/NetworkManager/conf.d/90-ansible-debian-baseline-dns.conf
     - /etc/resolv.conf
-  register: original_dns_file_stats
+  register: dns_config_original_file_stats
 
 - name: Read original systemd-resolved service state
-  command: systemctl is-enabled systemd-resolved
-  register: original_resolved_enabled
+  ansible.builtin.command: systemctl is-enabled systemd-resolved # noqa command-instead-of-module
+  register: dns_config_original_resolved_enabled
   changed_when: false
   failed_when: false
   check_mode: false
 
 - name: Read original systemd-resolved activity state
-  command: systemctl is-active systemd-resolved
-  register: original_resolved_active
+  ansible.builtin.command: systemctl is-active systemd-resolved # noqa command-instead-of-module
+  register: dns_config_original_resolved_active
   changed_when: false
   failed_when: false
   check_mode: false
 
 - name: Check whether systemd-resolved unit currently exists
-  command: systemctl cat systemd-resolved.service
-  register: resolved_unit_before_install
+  ansible.builtin.command: systemctl cat systemd-resolved.service # noqa command-instead-of-module
+  register: dns_config_resolved_unit_before_install
   changed_when: false
   failed_when: false
   check_mode: false
 
 - name: Read existing regular resolver configuration files
-  slurp:
+  ansible.builtin.slurp:
     src: "{{ item.item }}"
-  loop: "{{ original_dns_file_stats.results }}"
-  register: original_dns_file_contents
+  loop: "{{ dns_config_original_file_stats.results }}"
+  register: dns_config_original_file_contents
   when: item.stat.exists and item.stat.isreg | default(false)
 
 - name: Install systemd-resolved
-  apt:
+  ansible.builtin.apt:
     name: systemd-resolved
     state: present
 
 - name: Apply and validate integrated DNS configuration
   block:
     - name: Configure systemd-resolved
-      template:
+      ansible.builtin.template:
         src: resolved.conf.j2
         dest: /etc/systemd/resolved.conf
         owner: root
         group: root
-        mode: '0644'
+        mode: "0644"
         backup: true
-      register: managed_resolved_conf
+      register: dns_config_managed_resolved_conf
 
     - name: Configure NetworkManager resolver backend
-      template:
+      ansible.builtin.template:
         src: networkmanager-dns.conf.j2
         dest: /etc/NetworkManager/conf.d/90-ansible-debian-baseline-dns.conf
         owner: root
         group: root
-        mode: '0644'
+        mode: "0644"
         backup: true
-      register: managed_networkmanager_conf
+      register: dns_config_managed_networkmanager_conf
 
     - name: Point resolv.conf to the systemd-resolved stub
-      file:
+      ansible.builtin.file:
         src: /run/systemd/resolve/stub-resolv.conf
         dest: /etc/resolv.conf
         state: link
         force: true
-      register: managed_resolv_conf
+      register: dns_config_managed_resolv_conf
 
     - name: Enable and start systemd-resolved
-      systemd:
+      ansible.builtin.systemd:
         name: systemd-resolved
         enabled: true
         state: started
-      when: not ansible_check_mode or resolved_unit_before_install.rc == 0
+      when: not ansible_check_mode or dns_config_resolved_unit_before_install.rc == 0
 
     - name: Restart systemd-resolved after configuration change
-      systemd:
+      ansible.builtin.systemd:
         name: systemd-resolved
         state: restarted
       when:
-        - managed_resolved_conf.changed
+        - dns_config_managed_resolved_conf.changed
         - not ansible_check_mode
 
     - name: Reload NetworkManager configuration
-      systemd:
+      ansible.builtin.systemd:
         name: NetworkManager
         state: reloaded
-      when: managed_networkmanager_conf.changed and not ansible_check_mode
+      when: dns_config_managed_networkmanager_conf.changed and not ansible_check_mode
 
     - name: Configure NetworkManager DNS properties
-      command:
+      ansible.builtin.command:
         argv:
           - nmcli
           - connection
           - modify
-          - "{{ dns_connection }}"
+          - "{{ dns_config_connection }}"
           - ipv4.dns
           - "{{ dns_config.ipv4_servers | join(',') }}"
           - ipv4.ignore-auto-dns
@@ -213,171 +213,173 @@
           - "yes"
           - connection.dns-over-tls
           - "{{ {'plain': '0', 'opportunistic': '1', 'strict': '2'}[dns_mode] }}"
-      register: managed_nm_dns
-      changed_when: managed_nm_dns_needed | bool
-      when: managed_nm_dns_needed | bool
+      register: dns_config_managed_nm_dns
+      changed_when: dns_config_managed_nm_dns_needed | bool
+      when: dns_config_managed_nm_dns_needed | bool
 
     - name: Reapply connection settings without disconnecting
-      command:
+      ansible.builtin.command:
         argv:
           - nmcli
           - device
           - reapply
-          - "{{ dns_interface }}"
+          - "{{ dns_config_interface }}"
       when:
         - not ansible_check_mode
-        - managed_nm_dns.changed | default(false)
-      changed_when: managed_nm_dns.changed | default(false)
+        - dns_config_managed_nm_dns.changed | default(false)
+      changed_when: dns_config_managed_nm_dns.changed | default(false)
 
     - name: Wait for resolver service
-      command: systemctl is-active systemd-resolved
-      register: resolved_active
+      ansible.builtin.command: systemctl is-active systemd-resolved # noqa command-instead-of-module
+      register: dns_config_resolved_active
       retries: 5
       delay: 2
-      until: resolved_active.stdout | trim == 'active'
+      until: dns_config_resolved_active.stdout | trim == 'active'
       changed_when: false
       when: not ansible_check_mode
 
     - name: Validate DNS resolution through systemd-resolved
-      command:
+      ansible.builtin.command:
         argv:
           - resolvectl
           - query
           - "{{ dns_config.validation_hostname }}"
-      register: dns_resolution_test
+      register: dns_config_resolution_test
       retries: 3
       delay: 3
-      until: dns_resolution_test.rc == 0
+      until: dns_config_resolution_test.rc == 0
       changed_when: false
       when: not ansible_check_mode
 
     - name: Validate normal application resolution
-      command:
+      ansible.builtin.command:
         argv:
           - getent
           - ahosts
           - "{{ dns_config.validation_hostname }}"
-      register: libc_resolution_test
+      register: dns_config_libc_resolution_test
       retries: 3
       delay: 3
-      until: libc_resolution_test.rc == 0
+      until: dns_config_libc_resolution_test.rc == 0
       changed_when: false
       when: not ansible_check_mode
 
   rescue:
     - name: Restore original NetworkManager DNS properties
-      command:
+      ansible.builtin.command:
         argv:
           - nmcli
           - connection
           - modify
-          - "{{ dns_connection }}"
+          - "{{ dns_config_connection }}"
           - ipv4.dns
-          - "{{ original_nm_dns_values[0] }}"
+          - "{{ dns_config_original_nm_dns_values[0] }}"
           - ipv4.ignore-auto-dns
-          - "{{ original_nm_dns_values[1] }}"
+          - "{{ dns_config_original_nm_dns_values[1] }}"
           - ipv6.dns
-          - "{{ original_nm_dns_values[2] }}"
+          - "{{ dns_config_original_nm_dns_values[2] }}"
           - ipv6.ignore-auto-dns
-          - "{{ original_nm_dns_values[3] }}"
+          - "{{ dns_config_original_nm_dns_values[3] }}"
           - connection.dns-over-tls
-          - "{{ original_nm_dns_values[4] }}"
+          - "{{ dns_config_original_nm_dns_values[4] }}"
+      changed_when: true
       failed_when: false
 
     - name: Remove managed resolv.conf before restoring a regular file
-      file:
+      ansible.builtin.file:
         path: /etc/resolv.conf
         state: absent
-      when: original_dns_file_stats.results[2].stat.isreg | default(false)
+      when: dns_config_original_file_stats.results[2].stat.isreg | default(false)
       failed_when: false
 
     - name: Restore regular resolver configuration files
-      copy:
+      ansible.builtin.copy:
         content: "{{ item.content | b64decode }}"
         dest: "{{ item.item.item }}"
         mode: "{{ item.item.stat.mode }}"
-      loop: "{{ original_dns_file_contents.results }}"
+      loop: "{{ dns_config_original_file_contents.results }}"
       when:
         - not item.skipped | default(false)
         - item.content is defined
       failed_when: false
 
     - name: Restore original resolv.conf symlink
-      file:
-        src: "{{ original_dns_file_stats.results[2].stat.lnk_source }}"
+      ansible.builtin.file:
+        src: "{{ dns_config_original_file_stats.results[2].stat.lnk_source }}"
         dest: /etc/resolv.conf
         state: link
         force: true
-      when: original_dns_file_stats.results[2].stat.islnk | default(false)
+      when: dns_config_original_file_stats.results[2].stat.islnk | default(false)
       failed_when: false
 
     - name: Remove resolv.conf if it did not originally exist
-      file:
+      ansible.builtin.file:
         path: /etc/resolv.conf
         state: absent
-      when: not original_dns_file_stats.results[2].stat.exists
+      when: not dns_config_original_file_stats.results[2].stat.exists
       failed_when: false
 
     - name: Remove newly created resolver configuration files
-      file:
+      ansible.builtin.file:
         path: "{{ item.item }}"
         state: absent
-      loop: "{{ original_dns_file_stats.results[0:2] }}"
+      loop: "{{ dns_config_original_file_stats.results[0:2] }}"
       when: not item.stat.exists
       failed_when: false
 
     - name: Reload restored NetworkManager configuration
-      systemd:
+      ansible.builtin.systemd:
         name: NetworkManager
         state: reloaded
       failed_when: false
 
     - name: Reapply restored NetworkManager connection
-      command:
+      ansible.builtin.command:
         argv:
           - nmcli
           - device
           - reapply
-          - "{{ dns_interface }}"
+          - "{{ dns_config_interface }}"
+      changed_when: true
       failed_when: false
 
     - name: Restart resolver after rollback
-      systemd:
+      ansible.builtin.systemd:
         name: systemd-resolved
         state: restarted
       failed_when: false
-      when: original_resolved_active.stdout | trim == 'active'
+      when: dns_config_original_resolved_active.stdout | trim == 'active'
 
     - name: Stop resolver if it was originally inactive
-      systemd:
+      ansible.builtin.systemd:
         name: systemd-resolved
         state: stopped
       failed_when: false
-      when: original_resolved_active.stdout | trim != 'active'
+      when: dns_config_original_resolved_active.stdout | trim != 'active'
 
     - name: Restore original resolver enablement
-      systemd:
+      ansible.builtin.systemd:
         name: systemd-resolved
-        enabled: "{{ original_resolved_enabled.stdout | trim == 'enabled' }}"
+        enabled: "{{ dns_config_original_resolved_enabled.stdout | trim == 'enabled' }}"
       failed_when: false
 
     - name: Stop after rolling back failed DNS configuration
-      fail:
+      ansible.builtin.fail:
         msg: >-
           DNS configuration failed and the previous configuration was restored.
           Cause: {{ ansible_failed_result.msg | default('unknown failure') }}.
           Verify connectivity from the machine console before retrying.
 
 - name: Remove legacy system-setup NetworkManager configuration
-  file:
+  ansible.builtin.file:
     path: /etc/NetworkManager/conf.d/90-system-setup-dns.conf
     state: absent
 
 - name: Show managed DNS status
-  debug:
+  ansible.builtin.debug:
     msg:
       - "DNS mode: {{ dns_mode }}"
-      - "Connection: {{ dns_connection }}"
+      - "Connection: {{ dns_config_connection }}"
       - "Resolver backend: systemd-resolved"
       - "Validation hostname: {{ dns_config.validation_hostname }}"
       - "Verify with: resolvectl status"

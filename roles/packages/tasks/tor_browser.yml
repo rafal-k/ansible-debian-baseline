@@ -3,7 +3,7 @@
 # signature with the fingerprint published by the Tor Project.
 
 - name: Require a Tor Browser-supported architecture
-  assert:
+  ansible.builtin.assert:
     that:
       - ansible_facts['architecture'] == 'x86_64'
     fail_msg: >-
@@ -12,7 +12,7 @@
       {{ ansible_facts['architecture'] }}.
 
 - name: Validate Tor Browser signing-key fingerprint
-  assert:
+  ansible.builtin.assert:
     that:
       - package_config.external_apps.tor_browser.signing_key_fingerprint is match('^[0-9A-F]{40}$')
       - package_config.external_apps.tor_browser.url is search('/tor-browser-linux-x86_64-' ~ package_config.external_apps.tor_browser.version ~ '\.tar\.xz$')
@@ -22,39 +22,39 @@
       signature URL, and full uppercase OpenPGP fingerprint.
 
 - name: Install Tor Browser archive and signature requirements
-  apt:
+  ansible.builtin.apt:
     name:
       - gnupg
       - xz-utils
     state: present
 
 - name: Inspect installed Tor Browser launcher
-  stat:
+  ansible.builtin.stat:
     path: "{{ package_config.external_apps.tor_browser.executable }}"
-  register: installed_tor_browser
+  register: packages_installed_tor_browser
 
 - name: Inspect registered Tor Browser desktop application
-  stat:
+  ansible.builtin.stat:
     path: "{{ package_config.external_apps.tor_browser.launcher }}"
-  register: registered_tor_browser
+  register: packages_registered_tor_browser
 
 - name: Read installed Tor Browser version marker
-  slurp:
+  ansible.builtin.slurp:
     src: "{{ package_config.external_apps.tor_browser.install_path }}/.ansible-version"
-  register: installed_tor_browser_version_file
+  register: packages_installed_tor_browser_version_file
   failed_when: false
 
 - name: Determine whether Tor Browser installation is required
-  set_fact:
-    tor_browser_install_required: >-
+  ansible.builtin.set_fact:
+    packages_tor_browser_install_required: >-
       {{
-        not installed_tor_browser.stat.exists or
-        installed_tor_browser_version_file.content | default('') | b64decode | trim !=
+        not packages_installed_tor_browser.stat.exists or
+        packages_installed_tor_browser_version_file.content | default('') | b64decode | trim !=
           package_config.external_apps.tor_browser.version
       }}
 
 - name: Preview verified Tor Browser installation
-  debug:
+  ansible.builtin.debug:
     msg: >-
       Would install Tor Browser
       {{ package_config.external_apps.tor_browser.version }} under
@@ -63,103 +63,103 @@
   changed_when: true
   when:
     - ansible_check_mode
-    - (tor_browser_install_required | bool) or (not registered_tor_browser.stat.exists)
+    - (packages_tor_browser_install_required | bool) or (not packages_registered_tor_browser.stat.exists)
 
 - name: Install verified Tor Browser archive
   when:
     - not ansible_check_mode
-    - tor_browser_install_required | bool
+    - packages_tor_browser_install_required | bool
   block:
     - name: Create temporary directory for Tor Browser
-      tempfile:
+      ansible.builtin.tempfile:
         state: directory
         suffix: tor-browser
-      register: tor_browser_temp_dir
+      register: packages_tor_browser_temp_dir
 
     - name: Download Tor Browser archive
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.tor_browser.url }}"
-        dest: "{{ tor_browser_temp_dir.path }}/tor-browser.tar.xz"
-        mode: '0644'
+        dest: "{{ packages_tor_browser_temp_dir.path }}/tor-browser.tar.xz"
+        mode: "0644"
 
     - name: Download Tor Browser archive signature
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.tor_browser.signature_url }}"
-        dest: "{{ tor_browser_temp_dir.path }}/tor-browser.tar.xz.asc"
-        mode: '0644'
+        dest: "{{ packages_tor_browser_temp_dir.path }}/tor-browser.tar.xz.asc"
+        mode: "0644"
 
     - name: Download Tor Browser Developers signing key
-      get_url:
+      ansible.builtin.get_url:
         url: "{{ package_config.external_apps.tor_browser.signing_key_url }}"
-        dest: "{{ tor_browser_temp_dir.path }}/tor-browser-signing-key.asc"
-        mode: '0644'
+        dest: "{{ packages_tor_browser_temp_dir.path }}/tor-browser-signing-key.asc"
+        mode: "0644"
 
     - name: Import Tor Browser Developers signing key
-      command:
+      ansible.builtin.command:
         argv:
           - gpg
           - --batch
           - --homedir
-          - "{{ tor_browser_temp_dir.path }}"
+          - "{{ packages_tor_browser_temp_dir.path }}"
           - --import
-          - "{{ tor_browser_temp_dir.path }}/tor-browser-signing-key.asc"
+          - "{{ packages_tor_browser_temp_dir.path }}/tor-browser-signing-key.asc"
       changed_when: false
 
     - name: Read imported Tor Browser signing-key fingerprint
-      command:
+      ansible.builtin.command:
         argv:
           - gpg
           - --batch
           - --homedir
-          - "{{ tor_browser_temp_dir.path }}"
+          - "{{ packages_tor_browser_temp_dir.path }}"
           - --with-colons
           - --fingerprint
           - "{{ package_config.external_apps.tor_browser.signing_key_fingerprint }}"
-      register: tor_browser_signing_key
+      register: packages_tor_browser_signing_key
       changed_when: false
 
     - name: Require trusted Tor Browser signing-key fingerprint
-      assert:
+      ansible.builtin.assert:
         that:
-          - package_config.external_apps.tor_browser.signing_key_fingerprint in tor_browser_signing_key.stdout
+          - package_config.external_apps.tor_browser.signing_key_fingerprint in packages_tor_browser_signing_key.stdout
         fail_msg: >-
           The downloaded Tor Browser signing key does not match the trusted
           fingerprint.
 
     - name: Export isolated Tor Browser verification keyring
-      command:
+      ansible.builtin.command:
         argv:
           - gpg
           - --batch
           - --homedir
-          - "{{ tor_browser_temp_dir.path }}"
+          - "{{ packages_tor_browser_temp_dir.path }}"
           - --output
-          - "{{ tor_browser_temp_dir.path }}/tor-browser.keyring"
+          - "{{ packages_tor_browser_temp_dir.path }}/tor-browser.keyring"
           - --export
           - "{{ package_config.external_apps.tor_browser.signing_key_fingerprint }}"
       changed_when: false
 
     - name: Verify Tor Browser archive signature
-      command:
+      ansible.builtin.command:
         argv:
           - gpgv
           - --keyring
-          - "{{ tor_browser_temp_dir.path }}/tor-browser.keyring"
-          - "{{ tor_browser_temp_dir.path }}/tor-browser.tar.xz.asc"
-          - "{{ tor_browser_temp_dir.path }}/tor-browser.tar.xz"
+          - "{{ packages_tor_browser_temp_dir.path }}/tor-browser.keyring"
+          - "{{ packages_tor_browser_temp_dir.path }}/tor-browser.tar.xz.asc"
+          - "{{ packages_tor_browser_temp_dir.path }}/tor-browser.tar.xz"
       changed_when: false
 
     - name: Create Tor Browser installation directory
-      file:
+      ansible.builtin.file:
         path: "{{ package_config.external_apps.tor_browser.install_path }}"
         state: directory
-        mode: '0755'
+        mode: "0755"
         owner: "{{ target_user }}"
         group: "{{ target_user }}"
 
     - name: Extract verified Tor Browser archive
-      unarchive:
-        src: "{{ tor_browser_temp_dir.path }}/tor-browser.tar.xz"
+      ansible.builtin.unarchive:
+        src: "{{ packages_tor_browser_temp_dir.path }}/tor-browser.tar.xz"
         dest: "{{ package_config.external_apps.tor_browser.install_path }}"
         owner: "{{ target_user }}"
         group: "{{ target_user }}"
@@ -168,24 +168,24 @@
           - --strip-components=1
 
     - name: Record installed Tor Browser version
-      copy:
+      ansible.builtin.copy:
         content: "{{ package_config.external_apps.tor_browser.version }}\n"
         dest: "{{ package_config.external_apps.tor_browser.install_path }}/.ansible-version"
-        mode: '0644'
+        mode: "0644"
         owner: "{{ target_user }}"
         group: "{{ target_user }}"
 
   always:
     - name: Remove temporary Tor Browser files
-      file:
-        path: "{{ tor_browser_temp_dir.path }}"
+      ansible.builtin.file:
+        path: "{{ packages_tor_browser_temp_dir.path }}"
         state: absent
       when:
-        - tor_browser_temp_dir is defined
-        - tor_browser_temp_dir.path is defined
+        - packages_tor_browser_temp_dir is defined
+        - packages_tor_browser_temp_dir.path is defined
 
 - name: Register Tor Browser desktop application
-  command:
+  ansible.builtin.command:
     argv:
       - "{{ package_config.external_apps.tor_browser.executable }}"
       - --register-app
@@ -193,8 +193,8 @@
   become: true
   become_user: "{{ target_user }}"
   environment:
-    HOME: "{{ target_home }}"
+    HOME: "{{ common_target_home }}"
   changed_when: true
   when:
     - not ansible_check_mode
-    - (tor_browser_install_required | bool) or (not registered_tor_browser.stat.exists)
+    - (packages_tor_browser_install_required | bool) or (not packages_registered_tor_browser.stat.exists)

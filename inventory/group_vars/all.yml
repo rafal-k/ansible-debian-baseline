@@ -8,7 +8,7 @@ deb_architecture: >-
      else ansible_facts['architecture'] }}
 
 # System update settings
-system_update: false  # Set to true to run apt update/upgrade
+system_update: false # Set to true to run apt update/upgrade
 
 # Non-root account that receives desktop applications and group memberships.
 # Override this in inventory when the SSH login differs from the desktop user.
@@ -17,10 +17,10 @@ target_user: "{{ ansible_user | default(lookup('env', 'USER'), true) }}"
 # DNS configuration is intentionally opt-in. NetworkManager manages the
 # connection while systemd-resolved supplies caching, DNSSEC, and optional DoT.
 manage_dns: false
-dns_mode: "opportunistic"  # plain, opportunistic, or strict
+dns_mode: "opportunistic" # plain, opportunistic, or strict
 dns_config:
-  connection_name: ""  # Empty selects the connection on the default IPv4 route
-  dnssec: "allow-downgrade"  # no, allow-downgrade, or yes
+  connection_name: "" # Empty selects the connection on the default IPv4 route
+  dnssec: "allow-downgrade" # no, allow-downgrade, or yes
   domains: "~."
   validation_hostname: "example.com"
   ipv4_servers:
@@ -128,7 +128,7 @@ package_config:
       install_path: "/opt/postman"
       executable: "/opt/postman/app/Postman"
       icon: "/opt/postman/app/resources/app/assets/icon.png"
-      launcher: "{{ target_home }}/.local/share/applications/postman.desktop"
+      launcher: "{{ common_target_home }}/.local/share/applications/postman.desktop"
 
     zap:
       enabled: true
@@ -139,7 +139,7 @@ package_config:
       executable: "/opt/zap/zap.sh"
       icon: "/opt/zap/zap.ico"
       command_path: "/usr/local/bin/zap"
-      launcher: "{{ target_home }}/.local/share/applications/owasp-zap.desktop"
+      launcher: "{{ common_target_home }}/.local/share/applications/owasp-zap.desktop"
 
     caido:
       enabled: true
@@ -167,7 +167,7 @@ package_config:
       signing_key_fingerprint: "EF6E286DDA85EA2A4BA7DE684E2C6E8793298290"
       install_path: "/opt/tor-browser"
       executable: "/opt/tor-browser/start-tor-browser.desktop"
-      launcher: "{{ target_home }}/.local/share/applications/start-tor-browser.desktop"
+      launcher: "{{ common_target_home }}/.local/share/applications/start-tor-browser.desktop"
 
     docker:
       enabled: true
@@ -180,4 +180,4 @@ package_config:
     trivy:
       enabled: true
       gpg_url: "https://aquasecurity.github.io/trivy-repo/deb/public.key"
-      repo: "deb [signed-by=/etc/apt/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main"
+      repo: "deb [signed-by=/etc/apt/keyrings/trivy.asc] https://aquasecurity.github.io/trivy-repo/deb generic main"
