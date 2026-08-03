@@ -1,5 +1,7 @@
 # Ansible Debian Baseline
 
+[![Validate](https://github.com/rafal-k/ansible-debian-baseline/actions/workflows/validate.yml/badge.svg)](https://github.com/rafal-k/ansible-debian-baseline/actions/workflows/validate.yml)
+
 A reusable Debian-family baseline for provisioning Debian and Ubuntu workstations and servers with Ansible. It installs selected packages and can configure DNS through an integrated NetworkManager and systemd-resolved stack.
 
 ## Requirements
