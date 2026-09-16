@@ -109,8 +109,9 @@ package_config:
       checksum: "sha256:01c906fe0207f8d35219df1b743690722d0dc405bc1f6786ac5046b076b0fe13"
 
     neovim:
-      url: "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.appimage"
-      checksum: "sha256:cdbd8b533b500e272021e1021eafcfe28a77fc4d769465a8f1a48a34002383a7"
+      version: "0.12.5"
+      url: "https://github.com/neovim/neovim/releases/download/v0.12.5/nvim-linux-x86_64.appimage"
+      checksum: "sha256:d429822f6994770e3bb10330e0baf21e72b0afe66e0507cb3c631c1c65f4bf41"
       filename: "nvim.appimage"
       install_path: "/opt/neovim"
       command_path: "/usr/local/bin/nvim"

@@ -24,8 +24,8 @@
         url: "{{ package_config.external_apps.oh_my_zsh.url }}"
         dest: "/tmp/install-oh-my-zsh-{{ target_user }}.sh"
         mode: "0755"
-        owner: "{{ target_user }}"
-        group: "{{ target_user }}"
+      become: true
+      become_user: "{{ target_user }}"
 
     - name: Run Oh My Zsh unattended installer
       ansible.builtin.command:
