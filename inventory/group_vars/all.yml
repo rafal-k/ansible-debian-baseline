@@ -63,6 +63,8 @@ baseline_packages:
   - gnupg
   - htop
   - jq
+  - pass
+  - ranger
   - ripgrep
   - tmux
   - unzip

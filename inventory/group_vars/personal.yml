@@ -5,6 +5,8 @@ profile_packages:
   - moc
   - skanpage
   - thunderbird
+  - tshark
+  - wireshark
 
 enabled_external_apps:
   - ansible
