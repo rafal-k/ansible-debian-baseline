@@ -25,3 +25,4 @@ jobs:
           ansible-playbook -i inventory/hosts.example.yml site.yml --syntax-check
           ansible-playbook -i inventory/hosts.example.yml playbooks/packages-only.yml --syntax-check
           ansible-playbook -i inventory/hosts.example.yml playbooks/dns-only.yml --syntax-check
+          ansible-playbook -i inventory/hosts.example.yml playbooks/firewall-only.yml --syntax-check

@@ -1,9 +1,0 @@
----
-# Variables specific to workstation machines
-
-# Workstations use all GUI applications from all.yml defaults
-# To disable specific apps, override them here:
-# packages:
-#   external_apps:
-#     brave_browser:
-#       enabled: false

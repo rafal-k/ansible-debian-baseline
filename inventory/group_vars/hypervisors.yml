@@ -1,0 +1,16 @@
+---
+# Physical hosts: virtualization first, with no personal or work applications.
+profile_packages:
+  - fastfetch
+  - libvirt-daemon-system
+  - qemu-system
+  - tshark
+  - wireshark
+  - virt-manager
+
+enabled_external_apps:
+  - oh_my_zsh
+  - neovim
+
+# Enable after setting firewall_trusted_lan_cidrs in private inventory.
+firewall_allow_kde_connect: true

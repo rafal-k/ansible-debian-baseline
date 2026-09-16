@@ -1,0 +1,20 @@
+---
+# Private desktop VM: personal data, communication, and privacy-oriented tools.
+profile_packages:
+  - keepassxc
+  - moc
+  - skanpage
+  - thunderbird
+
+enabled_external_apps:
+  - ansible
+  - brave_browser
+  - librewolf_browser
+  - neovim
+  - obsidian
+  - oh_my_zsh
+  - slack
+  - tor_browser
+
+# Enable after setting firewall_trusted_lan_cidrs in private inventory.
+firewall_allow_kde_connect: true

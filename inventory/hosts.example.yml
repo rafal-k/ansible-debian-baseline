@@ -6,15 +6,21 @@
 
 all:
   children:
-    workstations:
+    hypervisors:
       hosts:
-        # laptop:
+        # desktop-host:
         #   ansible_host: localhost
         #   ansible_connection: local
-        # desktop:
+        #
+    personal:
+      hosts:
+        # personal-vm:
         #   ansible_host: 192.168.1.100
         #   ansible_user: your_username
-        # work-laptop:
+        #
+    workstation:
+      hosts:
+        # workstation-vm:
         #   ansible_host: 192.168.1.101
         #   ansible_user: your_username
 

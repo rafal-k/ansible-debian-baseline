@@ -1,0 +1,189 @@
+---
+# UFW is deliberately additive: this role manages its required defaults and
+# allow rules without resetting or removing unrelated administrator rules.
+
+- name: Validate firewall allowed-source configuration
+  ansible.builtin.assert:
+    that:
+      - firewall_trusted_lan_cidrs is sequence
+      - firewall_trusted_lan_cidrs is not string
+      - firewall_trusted_lan_cidrs | length > 0
+      - firewall_trusted_lan_cidrs | select('string') | list | length == firewall_trusted_lan_cidrs | length
+    fail_msg: >-
+      Set firewall_trusted_lan_cidrs to one or more CIDR networks containing
+      the Ansible control host before enabling firewall management. For
+      example: ["192.168.1.0/24"].
+  tags: [firewall, always]
+
+- name: Install UFW
+  ansible.builtin.apt:
+    name: ufw
+    state: present
+  tags: [firewall]
+
+- name: Enable IPv6 support in UFW
+  ansible.builtin.lineinfile:
+    path: /etc/default/ufw
+    regexp: '^IPV6='
+    line: IPV6=yes
+  tags: [firewall]
+
+- name: Read current UFW status
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - status
+      - verbose
+  register: firewall_current_status
+  changed_when: false
+  check_mode: false
+  tags: [firewall]
+
+- name: Set UFW default incoming policy
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - default
+      - deny
+      - incoming
+  when:
+    - not ansible_check_mode
+    - "'Default: deny (incoming)' not in firewall_current_status.stdout"
+  tags: [firewall]
+
+- name: Set UFW default outgoing policy
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - default
+      - allow
+      - outgoing
+  when:
+    - not ansible_check_mode
+    - "'allow (outgoing)' not in firewall_current_status.stdout"
+  tags: [firewall]
+
+- name: Set UFW default routed policy
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - default
+      - deny
+      - routed
+  when:
+    - not ansible_check_mode
+    - "'deny (routed)' not in firewall_current_status.stdout"
+  tags: [firewall]
+
+- name: Enable low UFW logging
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - logging
+      - low
+  when:
+    - not ansible_check_mode
+    - "'Logging: on (low)' not in firewall_current_status.stdout"
+  tags: [firewall]
+
+- name: Allow SSH from trusted networks
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - allow
+      - from
+      - "{{ item }}"
+      - to
+      - any
+      - port
+      - '22'
+      - proto
+      - tcp
+      - comment
+      - SSH from trusted LAN
+  loop: "{{ firewall_trusted_lan_cidrs }}"
+  when:
+    - firewall_allow_ssh | bool
+    - not ansible_check_mode
+    - >-
+      firewall_current_status.stdout is not regex(
+        '(?m)^22/tcp\\s+ALLOW IN\\s+' + (item | regex_escape) + '(?:\\s|$)'
+      )
+  tags: [firewall]
+
+- name: Allow KDE Connect TCP from trusted networks
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - allow
+      - from
+      - "{{ item }}"
+      - to
+      - any
+      - port
+      - '1714:1764'
+      - proto
+      - tcp
+      - comment
+      - KDE Connect from trusted LAN
+  loop: "{{ firewall_trusted_lan_cidrs }}"
+  when:
+    - firewall_allow_kde_connect | bool
+    - not ansible_check_mode
+    - >-
+      firewall_current_status.stdout is not regex(
+        '(?m)^1714:1764/tcp\\s+ALLOW IN\\s+' + (item | regex_escape) + '(?:\\s|$)'
+      )
+  tags: [firewall]
+
+- name: Allow KDE Connect UDP from trusted networks
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - allow
+      - from
+      - "{{ item }}"
+      - to
+      - any
+      - port
+      - '1714:1764'
+      - proto
+      - udp
+      - comment
+      - KDE Connect from trusted LAN
+  loop: "{{ firewall_trusted_lan_cidrs }}"
+  when:
+    - firewall_allow_kde_connect | bool
+    - not ansible_check_mode
+    - >-
+      firewall_current_status.stdout is not regex(
+        '(?m)^1714:1764/udp\\s+ALLOW IN\\s+' + (item | regex_escape) + '(?:\\s|$)'
+      )
+  tags: [firewall]
+
+- name: Enable UFW after access rules are present
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - --force
+      - enable
+  when:
+    - not ansible_check_mode
+    - "'Status: active' not in firewall_current_status.stdout"
+  tags: [firewall]
+
+- name: Show managed UFW status
+  ansible.builtin.command:
+    argv:
+      - ufw
+      - status
+      - verbose
+  register: firewall_managed_status
+  changed_when: false
+  check_mode: false
+  tags: [firewall]
+
+- name: Display managed UFW status
+  ansible.builtin.debug:
+    var: firewall_managed_status.stdout_lines
+  tags: [firewall]

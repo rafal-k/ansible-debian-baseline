@@ -73,22 +73,6 @@
   check_mode: false
   tags: always
 
-- name: Inspect legacy Trivy repository configuration
-  ansible.builtin.stat:
-    path: /etc/apt/sources.list.d/trivy.list
-  register: common_trivy_repository_file
-  check_mode: false
-  tags: always
-
-- name: Remove legacy Trivy repository entry before apt operations
-  ansible.builtin.lineinfile:
-    path: /etc/apt/sources.list.d/trivy.list
-    regexp: "^deb .*signed-by=/etc/apt/keyrings/trivy\\.gpg.*aquasecurity\\.github\\.io/trivy-repo/deb"
-    state: absent
-  check_mode: false
-  when: common_trivy_repository_file.stat.exists
-  tags: always
-
 - name: Update apt cache
   ansible.builtin.apt:
     update_cache: true

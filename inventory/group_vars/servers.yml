@@ -1,11 +1,7 @@
 ---
 # Variables specific to server machines
 
-# Servers use common_tools from all.yml but need fewer GUI applications
-# Note: To properly override packages while keeping common_tools,
-# we need to reference the base variable from all.yml
-# For now, disabling GUI apps via conditionals in tasks would be better,
-# or just let servers.yml not override packages at all.
-#
-# If you need to disable specific apps for servers, do it in the inventory
-# host_vars instead, or use tags to skip them during playbook execution.
+# Servers intentionally receive only the common baseline unless this profile is
+# extended for a specific server purpose.
+profile_packages: []
+enabled_external_apps: []

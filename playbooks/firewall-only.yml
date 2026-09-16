@@ -1,0 +1,27 @@
+---
+# Firewall-only playbook
+
+- name: Configure Managed Firewall Only
+  hosts: all
+  become: true
+  gather_facts: false
+
+  pre_tasks:
+    - name: Require explicit firewall opt-in
+      ansible.builtin.assert:
+        that:
+          - manage_firewall | bool
+        fail_msg: >-
+          Firewall management is disabled. Set manage_firewall=true and define
+          firewall_trusted_lan_cidrs after confirming console or SSH recovery
+          access.
+
+  roles:
+    - role: bootstrap
+      tags: [bootstrap, always]
+
+    - role: common
+      tags: [common, always]
+
+    - role: firewall
+      tags: [firewall]

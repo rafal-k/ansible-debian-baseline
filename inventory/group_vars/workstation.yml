@@ -1,0 +1,28 @@
+---
+# Professional desktop VM: development and security-testing tools.
+profile_packages:
+  - default-jdk
+  - direnv
+  - gcc
+  - keepassxc
+  - lazygit
+  - make
+  - nodejs
+  - npm
+  - python3-pip
+  - python3-venv
+  - shellcheck
+
+enabled_external_apps:
+  - ansible
+  - brave_browser
+  - burp_suite
+  - caido
+  - docker
+  - github_cli
+  - neovim
+  - obsidian
+  - oh_my_zsh
+  - postman
+  - slack
+  - zap

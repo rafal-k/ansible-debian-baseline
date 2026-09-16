@@ -39,72 +39,60 @@ dns_config:
     - "1.1.1.1#cloudflare-dns.com"
     - "1.0.0.1#cloudflare-dns.com"
 
+# Firewall management is opt-in because an incorrect allowed-source network
+# can lock out a remote administrator. Define one or more networks containing
+# the Ansible control host before setting manage_firewall to true.
+manage_firewall: false
+firewall_trusted_lan_cidrs: []
+firewall_allow_ssh: true
+firewall_allow_kde_connect: false
+
+# Package selection is profile-driven. Shared package metadata and third-party
+# application installer settings remain here; each inventory group selects its
+# own repository packages and external applications.
+baseline_packages:
+  - bat
+  - btop
+  - ca-certificates
+  - curl
+  - dnsutils
+  - fd-find
+  - fzf
+  - git
+  - glances
+  - gnupg
+  - htop
+  - jq
+  - ripgrep
+  - tmux
+  - unzip
+  - vim
+  - zsh
+
+# Group variables override these values with the machine's profile.
+profile_packages: []
+enabled_external_apps: []
+
+# Host variables can extend a profile without replacing its complete selection.
+additional_profile_packages: []
+additional_external_apps: []
+
 # Package installation settings
 package_config:
-  # Core development and system tools
-  common_tools:
-    - bat
-    - btop
-    - ca-certificates
-    - curl
-    - default-jdk
-    - direnv
-    - dnsutils
-    - emacs
-    - fastfetch
-    - fd-find
-    - fzf
-    - gcc
-    - git
-    - glances
-    - gnupg
-    - htop
-    - jq
-    - keepassxc
-    - lazygit
-    - libvirt-daemon-system
-    - make
-    - moc
-    - nmap
-    - nodejs
-    - npm
-    - pass
-    - python3-pip
-    - python3-venv
-    - qemu-system
-    - ranger
-    - ripgrep
-    - shellcheck
-    - skanpage
-    # - systemd-resolved  # Only install if using systemd-resolved as DNS provider
-    - thunderbird
-    - tmux
-    # - torbrowser-launcher  # Not in default repos
-    - tshark
-    - unzip
-    - vim
-    - wireshark
-    - zsh
-
-  # Third-party applications
+  # Third-party application installer settings.
   external_apps:
     ansible:
-      enabled: true
 
     oh_my_zsh:
-      enabled: true
       url: "https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh"
 
     brave_browser:
-      enabled: true
       keyring_url: "https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg"
       sources_url: "https://brave-browser-apt-release.s3.brave.com/brave-browser.sources"
 
-    librewolf_browser:
-      enabled: true
+    librewolf_browser: {}
 
     slack:
-      enabled: true
       download_page: "https://slack.com/downloads/instructions/linux?ddl=1&build=deb"
       packagecloud_repository: "/etc/apt/sources.list.d/slack.list"
       packagecloud_keyring: "/etc/apt/trusted.gpg.d/slack-desktop.gpg"
@@ -114,13 +102,11 @@ package_config:
       signing_key_id: "F3DDF3571F28FFDE"
 
     obsidian:
-      enabled: true
       version: "1.13.4"
       url: "https://github.com/obsidianmd/obsidian-releases/releases/download/v1.13.4/obsidian_1.13.4_amd64.deb"
       checksum: "sha256:01c906fe0207f8d35219df1b743690722d0dc405bc1f6786ac5046b076b0fe13"
 
     neovim:
-      enabled: true
       url: "https://github.com/neovim/neovim/releases/download/stable/nvim-linux-x86_64.appimage"
       checksum: "sha256:cdbd8b533b500e272021e1021eafcfe28a77fc4d769465a8f1a48a34002383a7"
       filename: "nvim.appimage"
@@ -128,7 +114,6 @@ package_config:
       command_path: "/usr/local/bin/nvim"
 
     postman:
-      enabled: true
       url: "https://dl.pstmn.io/download/latest/linux_64"
       install_path: "/opt/postman"
       executable: "/opt/postman/app/Postman"
@@ -136,7 +121,6 @@ package_config:
       launcher: "{{ common_target_home }}/.local/share/applications/postman.desktop"
 
     zap:
-      enabled: true
       version: "2.17.0"
       url: "https://github.com/zaproxy/zaproxy/releases/download/v2.17.0/ZAP_2.17.0_Linux.tar.gz"
       checksum: "sha256:efe799aaa3627db683b43f00c9c210aea0b75c00cc8f0a0f0434d12bb3ddde5a"
@@ -147,13 +131,11 @@ package_config:
       launcher: "{{ common_target_home }}/.local/share/applications/owasp-zap.desktop"
 
     caido:
-      enabled: true
       version: "0.57.1"
       url: "https://caido.download/releases/v0.57.1/caido-desktop-v0.57.1-linux-x86_64.deb"
       checksum: "sha256:7ceb17b73be3ebf534dcf320a479efeef7658573bdb9b62272f02383c9d37334"
 
     burp_suite:
-      enabled: true
       version: "2026.7.2"
       url: "https://portswigger.net/burp/releases/download?product=desktop&version=2026.7.2&type=Linux"
       checksum: "sha256:4f5a1a2b0a8b89eca78a6bc386e49170b0761009b9b3ce69250ce82a1dda28db"
@@ -164,7 +146,6 @@ package_config:
       launcher: "/usr/share/applications/burpsuite.desktop"
 
     tor_browser:
-      enabled: true
       version: "15.0.19"
       url: "https://www.torproject.org/dist/torbrowser/15.0.19/tor-browser-linux-x86_64-15.0.19.tar.xz"
       signature_url: "https://www.torproject.org/dist/torbrowser/15.0.19/tor-browser-linux-x86_64-15.0.19.tar.xz.asc"
@@ -175,14 +156,7 @@ package_config:
       launcher: "{{ common_target_home }}/.local/share/applications/start-tor-browser.desktop"
 
     docker:
-      enabled: true
       gpg_url: "https://download.docker.com/linux/debian/gpg"
 
     github_cli:
-      enabled: true
       keyring_url: "https://cli.github.com/packages/githubcli-archive-keyring.gpg"
-
-    trivy:
-      enabled: true
-      gpg_url: "https://aquasecurity.github.io/trivy-repo/deb/public.key"
-      repository_url: "https://aquasecurity.github.io/trivy-repo/deb"
