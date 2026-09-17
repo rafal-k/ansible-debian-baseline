@@ -1,0 +1,8 @@
+---
+galaxy_info:
+  standalone: true
+
+dependencies:
+  - role: slack_apt_cleanup
+    when: "'slack' in (enabled_external_apps + additional_external_apps)"
+    tags: [slack, always]

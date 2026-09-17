@@ -44,44 +44,6 @@
   when: common_internet_check.rc != 0
   tags: always
 
-- name: Inspect Slack Packagecloud repository
-  ansible.builtin.stat:
-    path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
-  register: common_slack_packagecloud_repository
-  check_mode: false
-  tags: always
-
-- name: Disable incompatible Slack Packagecloud repository before apt operations
-  ansible.builtin.replace:
-    path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
-    regexp: '^(?!#)(\s*deb(?:-src)?\s+.*packagecloud\.io/slacktechnologies/slack.*)$'
-    replace: '# Disabled by ansible-debian-baseline: \1'
-  when: common_slack_packagecloud_repository.stat.exists
-  check_mode: false
-  tags: always
-
-- name: Remove obsolete globally trusted Slack Packagecloud key
-  ansible.builtin.file:
-    path: "{{ package_config.external_apps.slack.packagecloud_keyring }}"
-    state: absent
-  check_mode: false
-  tags: always
-
-- name: Inspect Slack Packagecloud repository updater
-  ansible.builtin.stat:
-    path: "{{ package_config.external_apps.slack.repository_updater }}"
-  register: common_slack_repository_updater
-  check_mode: false
-  tags: always
-
-- name: Disable Slack Packagecloud repository updater
-  ansible.builtin.file:
-    path: "{{ package_config.external_apps.slack.repository_updater }}"
-    mode: "0644"
-  when: common_slack_repository_updater.stat.exists
-  check_mode: false
-  tags: always
-
 - name: Update apt cache
   ansible.builtin.apt:
     update_cache: true

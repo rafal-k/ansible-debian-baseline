@@ -1,0 +1,42 @@
+---
+# Remove or disable legacy Slack APT integration before any cache refresh.
+# Slack is installed from a package whose signature is verified by the packages
+# role; its legacy Packagecloud repository has incompatible metadata signatures.
+
+- name: Inspect legacy Slack Packagecloud repository
+  ansible.builtin.stat:
+    path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
+  register: slack_apt_cleanup_packagecloud_repository
+  check_mode: false
+  tags: [slack, always]
+
+- name: Disable incompatible Slack Packagecloud repository
+  ansible.builtin.replace:
+    path: "{{ package_config.external_apps.slack.packagecloud_repository }}"
+    regexp: '^(?!#)(\s*deb(?:-src)?\s+.*packagecloud\.io/slacktechnologies/slack.*)$'
+    replace: '# Disabled by ansible-debian-baseline: \1'
+  when: slack_apt_cleanup_packagecloud_repository.stat.exists
+  check_mode: false
+  tags: [slack, always]
+
+- name: Remove obsolete globally trusted Slack Packagecloud key
+  ansible.builtin.file:
+    path: "{{ package_config.external_apps.slack.packagecloud_keyring }}"
+    state: absent
+  check_mode: false
+  tags: [slack, always]
+
+- name: Inspect legacy Slack repository updater
+  ansible.builtin.stat:
+    path: "{{ package_config.external_apps.slack.repository_updater }}"
+  register: slack_apt_cleanup_repository_updater
+  check_mode: false
+  tags: [slack, always]
+
+- name: Disable legacy Slack repository updater
+  ansible.builtin.file:
+    path: "{{ package_config.external_apps.slack.repository_updater }}"
+    mode: "0644"
+  when: slack_apt_cleanup_repository_updater.stat.exists
+  check_mode: false
+  tags: [slack, always]
