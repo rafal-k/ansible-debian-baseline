@@ -1,5 +1,9 @@
 ---
 galaxy_info:
+  author: rafal-k
+  description: Shared Debian-family host prerequisites
+  license: MIT
+  min_ansible_version: "2.16"
   standalone: true
 
 dependencies:

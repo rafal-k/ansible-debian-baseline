@@ -49,6 +49,7 @@
   when:
     - not ansible_check_mode
     - "'Default: deny (incoming)' not in firewall_current_status.stdout"
+  changed_when: true
   tags: [firewall]
 
 - name: Set UFW default outgoing policy
@@ -61,6 +62,7 @@
   when:
     - not ansible_check_mode
     - "'allow (outgoing)' not in firewall_current_status.stdout"
+  changed_when: true
   tags: [firewall]
 
 - name: Set UFW default routed policy
@@ -73,6 +75,7 @@
   when:
     - not ansible_check_mode
     - "'deny (routed)' not in firewall_current_status.stdout"
+  changed_when: true
   tags: [firewall]
 
 - name: Enable low UFW logging
@@ -84,6 +87,7 @@
   when:
     - not ansible_check_mode
     - "'Logging: on (low)' not in firewall_current_status.stdout"
+  changed_when: true
   tags: [firewall]
 
 - name: Allow SSH from trusted networks
@@ -109,6 +113,7 @@
       firewall_current_status.stdout is not regex(
         '(?m)^22/tcp\\s+ALLOW IN\\s+' + (item | regex_escape) + '(?:\\s|$)'
       )
+  changed_when: true
   tags: [firewall]
 
 - name: Allow KDE Connect TCP from trusted networks
@@ -134,6 +139,7 @@
       firewall_current_status.stdout is not regex(
         '(?m)^1714:1764/tcp\\s+ALLOW IN\\s+' + (item | regex_escape) + '(?:\\s|$)'
       )
+  changed_when: true
   tags: [firewall]
 
 - name: Allow KDE Connect UDP from trusted networks
@@ -159,6 +165,7 @@
       firewall_current_status.stdout is not regex(
         '(?m)^1714:1764/udp\\s+ALLOW IN\\s+' + (item | regex_escape) + '(?:\\s|$)'
       )
+  changed_when: true
   tags: [firewall]
 
 - name: Enable UFW after access rules are present
@@ -170,6 +177,7 @@
   when:
     - not ansible_check_mode
     - "'Status: active' not in firewall_current_status.stdout"
+  changed_when: true
   tags: [firewall]
 
 - name: Show managed UFW status
