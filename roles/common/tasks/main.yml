@@ -20,6 +20,15 @@
 - name: Set target user home directory
   ansible.builtin.set_fact:
     common_target_home: "{{ ansible_facts.getent_passwd[target_user][4] }}"
+    common_target_gid: "{{ ansible_facts.getent_passwd[target_user][2] }}"
+  tags: always
+
+- name: Prepare target user Ansible remote temporary directory
+  ansible.builtin.raw: >-
+    install -d -o {{ target_user }} -g {{ common_target_gid }} -m 0700
+    {{ common_target_home }}/.ansible/tmp
+  changed_when: false
+  check_mode: false
   tags: always
 
 - name: Check internet connectivity

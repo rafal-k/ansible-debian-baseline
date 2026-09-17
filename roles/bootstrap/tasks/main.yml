@@ -2,6 +2,11 @@
 # Bootstrap the target with the Python packages required by Ansible's Debian
 # modules. Raw commands work before Python and facts are available.
 
+- name: Prepare root Ansible remote temporary directory
+  ansible.builtin.raw: install -d -m 0700 /root/.ansible/tmp
+  changed_when: false
+  check_mode: false
+
 - name: Check target Ansible Python prerequisites
   ansible.builtin.raw: >-
     command -v python3 >/dev/null 2>&1 &&
