@@ -2,6 +2,19 @@
 # Bootstrap the target with the Python packages required by Ansible's Debian
 # modules. Raw commands work before Python and facts are available.
 
+- name: Validate workspace profile membership
+  ansible.builtin.assert:
+    that:
+      - bootstrap_host_profiles | length <= 1
+    fail_msg: >-
+      {{ inventory_hostname }} belongs to conflicting workspace profiles
+      ({{ bootstrap_host_profiles | join(', ') }}). Keep at most one profile
+      in the host's inventory groups, including inherited groups.
+  vars:
+    bootstrap_host_profiles: >-
+      {{ group_names | intersect(['hypervisors', 'personal', 'workstation', 'servers']) | sort }}
+  tags: [always]
+
 - name: Prepare root Ansible remote temporary directory
   ansible.builtin.raw: install -d -m 0700 /root/.ansible/tmp
   changed_when: false

@@ -104,7 +104,14 @@ differs from its profile.
 `baseline_packages` is installed on every managed host. `profile_packages` and
 `enabled_external_apps` replace their empty defaults for the selected profile;
 `additional_profile_packages` and `additional_external_apps` extend that
-selection for a specific host. Profiles are designed to be mutually exclusive.
+selection for a specific host.
+
+Assign each host to at most one of the four profiles. All playbooks check
+direct and inherited group membership before changing that host. For example,
+a host in both `personal` and `workstation` fails validation because the
+profiles define competing package and application lists. Other groups such
+as `office` are fine. Hosts without a profile use the common baseline plus
+any host-specific additions.
 
 ## Safety notes
 
