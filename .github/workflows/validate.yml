@@ -26,3 +26,14 @@ jobs:
           ansible-playbook -i inventory/hosts.example.yml playbooks/packages-only.yml --syntax-check
           ansible-playbook -i inventory/hosts.example.yml playbooks/dns-only.yml --syntax-check
           ansible-playbook -i inventory/hosts.example.yml playbooks/firewall-only.yml --syntax-check
+
+      - name: Verify tagged firewall runs require explicit opt-in
+        run: |
+          if output=$(ansible-playbook -i 'firewall-test.invalid,' playbooks/firewall-only.yml \
+            --check --tags firewall \
+            -e '{"manage_firewall":false,"firewall_trusted_lan_cidrs":["192.0.2.0/24"]}' 2>&1); then
+            echo "Expected firewall opt-in to be required"
+            exit 1
+          fi
+          echo "$output"
+          grep -Fq 'Firewall management is disabled' <<< "$output"
