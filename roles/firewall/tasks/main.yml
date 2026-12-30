@@ -65,6 +65,14 @@
   changed_when: true
   tags: [firewall]
 
+# UFW reports "disabled (routed)" when forwarding is off, hiding the saved policy.
+- name: Read persistent UFW defaults
+  ansible.builtin.slurp:
+    src: /etc/default/ufw
+  register: firewall_ufw_defaults
+  when: not ansible_check_mode
+  tags: [firewall]
+
 - name: Set UFW default routed policy
   ansible.builtin.command:
     argv:
@@ -74,7 +82,9 @@
       - routed
   when:
     - not ansible_check_mode
-    - "'deny (routed)' not in firewall_current_status.stdout"
+    - >-
+      (firewall_ufw_defaults.content | b64decode) is not
+      search("(?m)^[ \t]*DEFAULT_FORWARD_POLICY=(?:DROP|'DROP'|\"DROP\")[ \t]*(?:#.*)?$")
   changed_when: true
   tags: [firewall]
 
